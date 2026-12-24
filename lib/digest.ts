@@ -165,7 +165,7 @@ async function summarizeWithOpenRouter(
   for (const { category, label } of categoryPayload) {
     categoryProperties[category] = {
       type: "string",
-      description: `2-4 sentence recap for the "${label}" category, grounded only in the given articles for that category.`,
+      description: `2-4 sentence Vietnamese recap for the "${label}" category, grounded only in the given articles for that category.`,
     };
   }
 
@@ -182,7 +182,8 @@ async function summarizeWithOpenRouter(
     },
     body: JSON.stringify({
       model,
-      max_tokens: 2000,
+      // Vietnamese takes noticeably more tokens than English for the same text.
+      max_tokens: 4000,
       messages: [
         {
           role: "system",
@@ -192,6 +193,9 @@ async function summarizeWithOpenRouter(
             "Never invent facts, numbers, dates, or claims that are not present in the given article titles or excerpts.",
             "If a category has few articles, keep its summary short rather than padding it.",
             "Write in a neutral, editorial tone. No marketing language, no exclamation points.",
+            "Write every summary in natural, fluent Vietnamese, even though the articles are in English.",
+            "Keep company, product, model, and people names, plus common AI terms (agent, benchmark, alignment, token), in their original form.",
+            "Use Vietnamese number formatting (100.000; 1,5 tỷ USD), but never alter version numbers such as GPT-5.6.",
           ].join(" "),
         },
         {
@@ -213,7 +217,7 @@ async function summarizeWithOpenRouter(
                 overall_summary: {
                   type: "string",
                   description:
-                    "3-6 sentence overall recap of the week across OpenAI, Anthropic, and Google DeepMind, grounded only in the given articles.",
+                    "3-6 sentence overall recap, in Vietnamese, of the week across OpenAI, Anthropic, and Google DeepMind, grounded only in the given articles.",
                 },
                 categories: {
                   type: "object",
@@ -312,7 +316,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
       week_start: weekStartStr,
       week_end: weekEndStr,
       slug,
-      overall_summary: "No articles were crawled from OpenAI, Anthropic, or Google DeepMind this week.",
+      overall_summary: "Tuần này không thu thập được bài viết nào từ OpenAI, Anthropic hoặc Google DeepMind.",
       category_summaries: {},
       source_stats: sourceStats,
       articles_considered: 0,
