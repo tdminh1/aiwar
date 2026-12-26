@@ -28,6 +28,8 @@ const LLM_TIMEOUT_MS = 55_000;
 const MAX_ARTICLES_PER_DIGEST = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
+// A newsletter that retells the week's news, so its stories would count twice.
+const ROUNDUP_SOURCE_ID = "aiweekly";
 const DIGEST_TOOL_NAME = "emit_weekly_digest";
 
 export type DigestGenerationResult = {
@@ -300,6 +302,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
       .select("*")
       .gte("published_at", weekStart.toISOString())
       .lt("published_at", weekEnd.toISOString())
+      .neq("source_id", ROUNDUP_SOURCE_ID)
       .order("published_at", { ascending: true })
       .limit(MAX_ARTICLES_PER_DIGEST),
     supabase.from("sources").select("id, name"),

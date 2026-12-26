@@ -45,6 +45,7 @@ type WeekGroup = {
 
 type StoredFeedState = {
   filters: Filters;
+  knownSources: string[];
   view: "list" | "grid";
   collapsedWeeks: Record<string, boolean>;
   unreadOnly: boolean;
@@ -579,12 +580,14 @@ export function FeedClient({
 
         const stored = JSON.parse(raw) as Partial<StoredFeedState>;
         const storedFilters = stored.filters;
-        const availableSources = new Set(initialData.sources.map((source) => source.id));
+        const sourceIds = initialData.sources.map((source) => source.id);
+        const knownSources = new Set(stored.knownSources);
 
         if (storedFilters) {
           const sources = Array.isArray(storedFilters.sources)
-            ? storedFilters.sources.filter((source) => availableSources.has(source))
-            : initialData.sources.map((source) => source.id);
+            ? // A source added since this state was saved starts out visible.
+              sourceIds.filter((id) => storedFilters.sources?.includes(id) || !knownSources.has(id))
+            : sourceIds;
           const datePreset = ["24h", "7d", "30d", "all"].includes(storedFilters.datePreset)
             ? storedFilters.datePreset
             : "all";
@@ -618,9 +621,10 @@ export function FeedClient({
 
   useEffect(() => {
     if (!hasRestoredFeedState) return;
-    const state: StoredFeedState = { filters, view, collapsedWeeks, unreadOnly };
+    const knownSources = initialData.sources.map((source) => source.id);
+    const state: StoredFeedState = { filters, knownSources, view, collapsedWeeks, unreadOnly };
     window.sessionStorage.setItem(FEED_STATE_KEY, JSON.stringify(state));
-  }, [collapsedWeeks, filters, hasRestoredFeedState, unreadOnly, view]);
+  }, [collapsedWeeks, filters, hasRestoredFeedState, initialData.sources, unreadOnly, view]);
 
   const filtered = useMemo(() => {
     let list = articles.slice();

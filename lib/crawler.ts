@@ -56,6 +56,8 @@ type BackfillArticle = {
 type SourceConfig = {
   pageUrls: string[];
   rssUrl?: string;
+  /** Boilerplate removed from the start of every feed title. */
+  titlePrefix?: RegExp;
   hero: string;
 };
 
@@ -89,6 +91,14 @@ const SOURCE_CONFIG: Record<string, SourceConfig> = {
       "https://deepmind.google/science/",
     ],
     rssUrl: "https://deepmind.google/blog/rss.xml",
+    hero: "grid",
+  },
+  // Newsletter issues only: a few round-ups a month, credited and linked back.
+  // lib/digest.ts leaves them out of the weekly digest.
+  aiweekly: {
+    pageUrls: ["https://aiweekly.co/issues"],
+    rssUrl: "https://aiweekly.co/feed",
+    titlePrefix: /^AI Weekly Issue #\d+:\s*/i,
     hero: "grid",
   },
 };
@@ -198,9 +208,10 @@ function imageFromElement($: ReturnType<typeof load>, element: ReturnType<Return
 }
 
 async function fetchArticleThumbnail(url: string) {
-  if (new URL(url).hostname === "openai.com") {
-    return fetchReaderThumbnail(url);
-  }
+  const { hostname } = new URL(url);
+  if (hostname === "openai.com") return fetchReaderThumbnail(url);
+  // Every issue shares the same logo as its preview image.
+  if (hostname === "aiweekly.co") return null;
 
   try {
     const html = await fetchText(url);
@@ -300,7 +311,7 @@ function rowFromFeedItem(item: FeedItem, source: Source, config: SourceConfig, c
   const rawCategory = arrayify(item.category).join(" ");
 
   return {
-    title: stripHtml(item.title),
+    title: stripHtml(item.title).replace(config.titlePrefix ?? "", ""),
     excerpt: stripHtml(item.description || "").slice(0, 420) || null,
     url,
     source_id: source.id,

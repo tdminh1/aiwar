@@ -53,6 +53,16 @@ const sources = [
     is_active: true,
     last_crawled_at: hoursAgo(4),
   },
+  {
+    id: "aiweekly",
+    name: "AI Weekly",
+    domain: "aiweekly.co",
+    color: "navy",
+    logo_path: "/assets/aiweekly-logo.svg",
+    feed_url: "https://aiweekly.co/feed",
+    is_active: true,
+    last_crawled_at: null,
+  },
 ];
 
 const articles = [
