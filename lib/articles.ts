@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
-import type { Article, Topic } from "@/lib/types";
+import type { Article, Source, Topic } from "@/lib/types";
 import { absoluteUrl, compactText, SITE_NAME, slugify } from "@/lib/seo";
 import { articleIdFromSlug, articlePath, articleUrl, topicPath, topicUrl } from "@/lib/routing";
 
@@ -10,6 +10,7 @@ export { articleIdFromSlug, articlePath, articleUrl, topicPath, topicUrl };
 export type ArticlePageData = {
   article: Article;
   relatedArticles: Article[];
+  sources: Pick<Source, "id" | "name" | "logo_path">[];
   topics: Topic[];
 };
 
@@ -143,14 +144,16 @@ export async function getArticlePageData(slug: string): Promise<ArticlePageData 
     ? relatedQuery.or(`category.eq.${typedArticle.category},source_id.eq.${typedArticle.source_id}`)
     : relatedQuery.eq("source_id", typedArticle.source_id);
 
-  const [relatedResult, topicsResult] = await Promise.all([
+  const [relatedResult, topicsResult, sourcesResult] = await Promise.all([
     relatedQuery.order("published_at", { ascending: false, nullsFirst: false }).limit(6),
     supabase.from("topics").select("*").order("trend_score", { ascending: false }).limit(12),
+    supabase.from("sources").select("id, name, logo_path"),
   ]);
 
   return {
     article: typedArticle,
     relatedArticles: ((relatedResult.data ?? []) as Article[]).filter((item) => item.id !== typedArticle.id),
+    sources: (sourcesResult.data ?? []) as ArticlePageData["sources"],
     topics: ((topicsResult.data ?? []) as Topic[]).filter((topic) => topicMatchesArticle(topic, typedArticle)).slice(0, 3),
   };
 }

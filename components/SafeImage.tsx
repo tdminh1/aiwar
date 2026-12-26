@@ -17,5 +17,16 @@ export function SafeImage({
     return <span className="image-fallback" role="img" aria-label={alt || "Image unavailable"}>AI WAR</span>;
   }
 
-  return <img src={src} alt={alt} loading={loading} onError={() => setFailed(true)} />;
+  return (
+    <img
+      // An image can fail before React attaches onError, so check once on mount too.
+      ref={(image) => {
+        if (image?.complete && image.naturalWidth === 0) setFailed(true);
+      }}
+      src={src}
+      alt={alt}
+      loading={loading}
+      onError={() => setFailed(true)}
+    />
+  );
 }

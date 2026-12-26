@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ArticleSummary } from "@/components/ArticleSummary";
+import { RelatedUpdates } from "@/components/RelatedUpdates";
 import { SafeImage } from "@/components/SafeImage";
 import { getSavedArticleSummary } from "@/lib/article-summary";
 import {
@@ -70,7 +71,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const data = await getArticlePageData(slug);
   if (!data) notFound();
 
-  const { article, relatedArticles, topics } = data;
+  const { article, relatedArticles, sources, topics } = data;
   const savedSummary = await getSavedArticleSummary(article.id);
   const jsonLd = [
     organizationJsonLd(),
@@ -131,32 +132,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
         <ArticleSummary key={article.id} articleId={article.id} initial={savedSummary} />
 
-        {topics.length ? (
-          <section className="story-section">
-            <h2>Related Topics</h2>
-            <div className="topic-chip-row">
-              {topics.map((topic) => (
-                <Link key={topic.id} className="topic-chip" href={topicPath(topic)}>
-                  {topic.name}
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {relatedArticles.length ? (
-          <section className="story-section">
-            <h2>Related Updates</h2>
-            <div className="related-list">
-              {relatedArticles.map((item) => (
-                <Link key={item.id} className="related-item" href={articlePath(item)}>
-                  <span>{item.source_domain || item.author || "AI source"}</span>
-                  <strong>{item.title}</strong>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <RelatedUpdates articles={relatedArticles} topics={topics} sources={sources} />
       </article>
     </main>
   );
