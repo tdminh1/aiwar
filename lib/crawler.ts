@@ -265,7 +265,8 @@ function dateFromText(value: string) {
   const match = value.match(
     /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},\s+\d{4}\b/i,
   );
-  return toIsoDate(match?.[0]);
+  // Pin to UTC so the stored day does not depend on the machine's time zone.
+  return toIsoDate(match ? `${match[0]} UTC` : null);
 }
 
 function isRecent(iso: string | null, cutoff: Date) {
@@ -341,63 +342,101 @@ async function crawlRss(source: Source, config: SourceConfig, cutoff: Date) {
     .filter((row): row is ArticleRow => Boolean(row));
 }
 
+/**
+ * Reads the article cards on an Anthropic listing page. A card is the smallest
+ * element around a <time> that also holds a heading; its article link either
+ * wraps that heading or sits inside it. Topic links ("Policy", "Science") are
+ * never headings, so they are not mistaken for articles.
+ */
+export function parseAnthropicListing(html: string, pageUrl: string) {
+  const $ = load(html);
+  const cards = new Map<
+    string,
+    { title: string; excerpt: string | null; url: string; label: string; thumbnail: string | null; publishedAt: string }
+  >();
+  const clean = (value: string) => value.replace(/\s+/g, " ").trim();
+
+  $("time").each((_, element) => {
+    const time = $(element);
+    const publishedAt = dateFromText(time.text());
+    if (!publishedAt) return;
+
+    let card = time.parent();
+    while (card.length && !card.find("h1,h2,h3,h4").length) card = card.parent();
+    // More than one date means we climbed past the card into a list of them.
+    if (!card.length || card.find("time").length !== 1) return;
+
+    const heading = card.find("h1,h2,h3,h4").first();
+    const wrappingLink = heading.closest("a");
+    const link = wrappingLink.length ? wrappingLink : heading.find("a").first();
+    const href = link.attr("href");
+    const title = clean(heading.text());
+    if (!href || !title) return;
+
+    const target = new URL(href, pageUrl);
+    if (target.hostname !== new URL(pageUrl).hostname) return;
+    target.hash = "";
+    target.search = "";
+    const url = target.toString();
+    if (cards.has(url)) return;
+
+    const label = card
+      .find("a")
+      .filter((_, item) => $(item).attr("href") !== href)
+      .first();
+    const excerpt = card
+      .find("p")
+      .filter((_, item) => !$(item).find("a").length)
+      .first();
+
+    cards.set(url, {
+      title,
+      excerpt: clean(excerpt.text()).slice(0, 420) || null,
+      url,
+      label: clean(label.text()),
+      thumbnail: imageFromElement($, card, pageUrl),
+      publishedAt,
+    });
+  });
+
+  return [...cards.values()];
+}
+
 async function crawlAnthropic(source: Source, config: SourceConfig, cutoff: Date) {
   const rows = new Map<string, ArticleRow>();
+  const unreadablePages: string[] = [];
 
   for (const pageUrl of config.pageUrls) {
-    const html = await fetchText(pageUrl);
-    const $ = load(html);
+    const cards = parseAnthropicListing(await fetchText(pageUrl), pageUrl);
+    if (!cards.length) unreadablePages.push(pageUrl);
 
-    $("a").each((_, element) => {
-      const link = $(element);
-      const href = link.attr("href");
-      if (
-        !href ||
-        (
-          !href.startsWith("/research/") &&
-          !href.startsWith("/news/") &&
-          !href.startsWith("/glasswing") &&
-          !href.startsWith("/81k-interviews")
-        )
-      ) {
-        return;
+    for (const card of cards) {
+      if (!isRecent(card.publishedAt, cutoff)) continue;
+      const existing = rows.get(card.url);
+      if (existing) {
+        existing.thumbnail_url ||= card.thumbnail;
+        existing.excerpt ||= card.excerpt;
+        continue;
       }
 
-      const fullText = link.text().replace(/\s+/g, " ").trim();
-      const publishedAt = toIsoDate(link.find("time").first().text().trim()) || dateFromText(fullText);
-      if (!publishedAt || !isRecent(publishedAt, cutoff)) return;
-
-      const title =
-        link.find("h2,h3,h4").first().text().trim() ||
-        fullText.replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},\s+\d{4}\b/i, "").trim();
-      if (!title) return;
-
-      const categoryText = link.find("span").first().text().trim();
-      const excerpt = link.find("p").first().text().trim();
-      const url = absoluteUrl(href, pageUrl);
-      const container = link.closest("div");
-      const thumbnail =
-        imageFromElement($, link, pageUrl) ||
-        imageFromElement($, container, pageUrl);
-
-      rows.set(url, {
-        title,
-        excerpt: excerpt || null,
-        url,
+      rows.set(card.url, {
+        title: card.title,
+        excerpt: card.excerpt,
+        url: card.url,
         source_id: source.id,
         source_domain: source.domain,
         author: source.name,
-        category: normalizeCategory(`${categoryText} ${title}`),
-        thumbnail_url: thumbnail,
+        category: normalizeCategory(`${card.label} ${card.title}`),
+        thumbnail_url: card.thumbnail,
         hero_variant: config.hero,
         read_minutes: 4,
-        published_at: publishedAt,
+        published_at: card.publishedAt,
         crawled_at: new Date().toISOString(),
       });
-    });
+    }
   }
 
-  return [...rows.values()];
+  return { rows: [...rows.values()], unreadablePages };
 }
 
 async function hydrateNewArticleThumbnails(
@@ -445,8 +484,9 @@ async function crawlSource(
     .eq("id", source.id);
 
   let rows: ArticleRow[] = [];
+  let unreadablePages: string[] = [];
   if (source.id === "anthropic") {
-    rows = await crawlAnthropic(source, config, cutoff);
+    ({ rows, unreadablePages } = await crawlAnthropic(source, config, cutoff));
   } else {
     rows = await crawlRss(source, config, cutoff);
   }
@@ -456,6 +496,13 @@ async function crawlSource(
   if (rows.length > 0) {
     const { error } = await supabase.from("articles").upsert(rows, { onConflict: "url" });
     if (error) throw error;
+  }
+
+  // A listing page with no dated article at all means its markup changed. Fail
+  // the run (after saving what the other pages gave) instead of reporting a
+  // success with 0 articles.
+  if (unreadablePages.length > 0) {
+    throw new Error(`No dated articles found on ${unreadablePages.join(", ")}; the page markup may have changed.`);
   }
 
   await supabase.from("sources").update({ last_crawled_at: new Date().toISOString() }).eq("id", source.id);
@@ -544,15 +591,15 @@ export async function backfillThumbnails(options?: {
   return { checked: articles.length, found, updated, dryRun: Boolean(options?.dryRun) };
 }
 
-export async function runCrawler() {
-  const cutoff = new Date(Date.now() - TWO_MONTHS_MS);
+export async function runCrawler(options?: { since?: Date; sourceId?: string }) {
+  const cutoff = options?.since ?? new Date(Date.now() - TWO_MONTHS_MS);
   const supabase = createCrawlerClient();
 
   const { data: sources, error } = await supabase
     .from("sources")
     .select("id, name, domain, feed_url")
     .eq("is_active", true)
-    .in("id", Object.keys(SOURCE_CONFIG));
+    .in("id", options?.sourceId ? [options.sourceId] : Object.keys(SOURCE_CONFIG));
 
   if (error) throw error;
 

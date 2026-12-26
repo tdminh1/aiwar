@@ -25,7 +25,15 @@ async function main() {
     return;
   }
 
-  const summary = await runCrawler();
+  // Optional catch-up run: --since=YYYY-MM-DD --source=anthropic
+  const sinceArgument = process.argv.find((argument) => argument.startsWith("--since="));
+  const since = sinceArgument ? new Date(sinceArgument.slice("--since=".length)) : undefined;
+  if (since && Number.isNaN(since.getTime())) throw new Error("Invalid --since date.");
+  const sourceId = process.argv
+    .find((argument) => argument.startsWith("--source="))
+    ?.slice("--source=".length);
+
+  const summary = await runCrawler({ since, sourceId });
   for (const source of summary.sources) {
     if (source.status === "success") {
       console.log(`${source.sourceName}: found ${source.found}, saved ${source.saved}`);
