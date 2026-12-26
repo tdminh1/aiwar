@@ -4,6 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { SafeImage } from "@/components/SafeImage";
 import type { Article, Source } from "@/lib/types";
 
+// Shared with the feed rows, so a chip reuses the file its row already loaded.
+export const ROW_IMAGE_SIZES = "(max-width: 760px) 100vw, 160px";
+
 const MAX_CHIPS = 5;
 const MAX_CHIPS_PHONE = 3;
 // Beyond this many at once the reader is scrolling fast, so skip the flights.
@@ -195,7 +198,7 @@ export function FeedTrail({ articles, sources, layoutKey }: FeedTrailProps) {
         >
           <span className="feed-trail-chip" data-trail-article={article.id}>
             {article.thumbnail_url ? (
-              <SafeImage src={article.thumbnail_url} />
+              <SafeImage src={article.thumbnail_url} sizes={ROW_IMAGE_SIZES} />
             ) : (
               <img
                 className="feed-trail-logo"

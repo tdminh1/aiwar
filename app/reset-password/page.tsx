@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "@/components/ResetPasswordForm";
-import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
+import { getConfirmedUser } from "@/lib/supabase/auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ResetPasswordPage() {
-  const user = await getAuthenticatedUser();
+  const user = await getConfirmedUser();
   if (!user) redirect("/login?error=reset_link_invalid");
 
   return <ResetPasswordForm email={user.email || "your account"} />;

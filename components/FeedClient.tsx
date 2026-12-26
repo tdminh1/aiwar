@@ -16,7 +16,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { DigestPanel } from "@/components/DigestPanel";
 import { FeedTopbar } from "@/components/FeedTopbar";
-import { FeedTrail } from "@/components/FeedTrail";
+import { FeedTrail, ROW_IMAGE_SIZES } from "@/components/FeedTrail";
 import { useReadChanges } from "@/components/read-state";
 import { SafeImage } from "@/components/SafeImage";
 import { loginPathForCurrentPage } from "@/lib/auth-utils";
@@ -51,6 +51,7 @@ type StoredFeedState = {
 };
 
 const FEED_STATE_KEY = "aiwar.feed-state.v1";
+const CARD_IMAGE_SIZES = "(max-width: 760px) 100vw, 360px";
 
 function redirectExpiredSession(response: Response) {
   if (response.status !== 401) return false;
@@ -197,7 +198,7 @@ function FeaturedArticleItem({
       </div>
       {article.thumbnail_url ? (
         <div className="featured-thumb">
-          <SafeImage src={article.thumbnail_url} loading="lazy" />
+          <SafeImage src={article.thumbnail_url} sizes={ROW_IMAGE_SIZES} loading="lazy" />
         </div>
       ) : null}
     </Link>
@@ -261,7 +262,7 @@ function ArticleCard({
     <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       {article.thumbnail_url ? (
         <div className="article-card-img">
-          <SafeImage src={article.thumbnail_url} loading="lazy" />
+          <SafeImage src={article.thumbnail_url} sizes={CARD_IMAGE_SIZES} loading="lazy" />
         </div>
       ) : null}
       <div className="article-card-body">
@@ -303,7 +304,7 @@ function ArticleRow({
       </div>
       {article.thumbnail_url ? (
         <div className="article-thumb">
-          <SafeImage src={article.thumbnail_url} loading="lazy" />
+          <SafeImage src={article.thumbnail_url} sizes={ROW_IMAGE_SIZES} loading="lazy" />
         </div>
       ) : null}
     </Link>

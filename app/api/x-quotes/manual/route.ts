@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminEmail } from "@/lib/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
+import { getConfirmedUser } from "@/lib/supabase/auth-server";
 import { addXQuoteFromUrl } from "@/lib/x-quotes";
 
 // Session-gated add-by-URL for the "AI Voices on X" panel's UI form
@@ -10,7 +10,7 @@ import { addXQuoteFromUrl } from "@/lib/x-quotes";
 // the CRON_SECRET bearer token for operator/automation use instead of a
 // user session.
 export async function POST(request: Request) {
-  const user = await getAuthenticatedUser();
+  const user = await getConfirmedUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

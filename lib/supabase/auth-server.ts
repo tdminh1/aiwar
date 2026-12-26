@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 function authEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -34,7 +35,19 @@ export async function createSupabaseAuthServerClient() {
   });
 }
 
-export async function getAuthenticatedUser() {
+/**
+ * The signed-in member, from the verified session token. The signature is
+ * checked here, without a request to Supabase, so a session revoked elsewhere
+ * keeps working until its token expires (an hour by default).
+ */
+export const getAuthenticatedUser = cache(async () => {
+  const supabase = await createSupabaseAuthServerClient();
+  const { data } = await supabase.auth.getClaims();
+  return data ? { id: data.claims.sub, email: data.claims.email } : null;
+});
+
+/** Asks Supabase whether the session is still valid. Slower; for sensitive actions. */
+export async function getConfirmedUser() {
   const supabase = await createSupabaseAuthServerClient();
   const {
     data: { user },

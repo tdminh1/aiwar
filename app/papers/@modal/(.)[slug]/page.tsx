@@ -10,12 +10,15 @@ import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 // URL renders app/papers/[slug]/page.tsx instead.
 export default async function PaperSheetPage({ params }: { params: Promise<{ slug: string }> }) {
   const id = paperIdFromSlug((await params).slug);
-  const [paper, user] = await Promise.all([getPaper(id), getAuthenticatedUser()]);
+  if (!id) notFound();
+
+  const user = await getAuthenticatedUser();
+  const [paper, savedSummary, isRead] = await Promise.all([
+    getPaper(id),
+    getSavedPaperSummary(id),
+    isArticleRead(user?.id, id, "papers"),
+  ]);
   if (!paper) notFound();
 
-  const [savedSummary, isRead] = await Promise.all([
-    getSavedPaperSummary(paper.id),
-    isArticleRead(user?.id, paper.id, "papers"),
-  ]);
   return <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} />;
 }

@@ -51,7 +51,7 @@ export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUp
                 <Link className="related-card" href={articlePath(article)} replace={inSheet}>
                   <span className="related-card-img">
                     {article.thumbnail_url ? (
-                      <SafeImage src={article.thumbnail_url} loading="lazy" />
+                      <SafeImage src={article.thumbnail_url} sizes="160px" loading="lazy" />
                     ) : (
                       <img className="related-card-logo" src={logo} alt="" />
                     )}
