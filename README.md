@@ -111,6 +111,10 @@ The quote wall itself also has an add form — a "+" button next to "AI Voices o
 
 Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it through OpenRouter (same `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
 
+## Read articles
+
+An article counts as read once it has been open for three seconds. The feed marks it and can show unread articles only; the article header can undo it. State is stored per member in `article_reads`. Run `supabase/20261227_article_reads.sql` once before deploying.
+
 ## Weekly AI Digest
 
 `/api/digest/generate` summarizes everything crawled in the most recently completed ISO week (Mon-Sun, UTC) into one `weekly_digests` row, grouped by category. It is grounded strictly in that week's crawled articles — see [`docs/weekly-ai-digest-plan.md`](./docs/weekly-ai-digest-plan.md) for the full feature scope.

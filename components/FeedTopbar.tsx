@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { clearReadChanges } from "@/components/read-state";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function FeedTopbar({ email, children }: { email: string; children?: ReactNode }) {
@@ -18,6 +19,7 @@ export function FeedTopbar({ email, children }: { email: string; children?: Reac
     try {
       const { error } = await createSupabaseBrowserClient().auth.signOut();
       if (error) throw error;
+      clearReadChanges();
       router.replace("/");
       router.refresh();
     } catch {

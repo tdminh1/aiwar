@@ -169,6 +169,16 @@ create table if not exists article_summaries (
   generated_at timestamptz not null default now()
 );
 
+-- Which articles each member has read (see lib/article-reads.ts).
+create table if not exists article_reads (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  article_id uuid not null references articles(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (user_id, article_id)
+);
+
+create index if not exists article_reads_article_id_idx on article_reads(article_id);
+
 -- Browser clients authenticate through Supabase Auth, but all application data
 -- is served by protected Next.js routes. Keep direct anon/authenticated access
 -- closed even if the default Supabase grants change.
@@ -183,6 +193,7 @@ alter table crawl_runs enable row level security;
 alter table weekly_digests enable row level security;
 alter table x_quotes enable row level security;
 alter table article_summaries enable row level security;
+alter table article_reads enable row level security;
 
 create or replace view most_read_articles as
 select
@@ -196,3 +207,4 @@ alter view most_read_articles set (security_invoker = true);
 revoke all on table most_read_articles from public, anon, authenticated;
 grant select on table most_read_articles to service_role;
 grant select, insert, update, delete on table article_summaries to service_role;
+grant select, insert, update, delete on table article_reads to service_role;

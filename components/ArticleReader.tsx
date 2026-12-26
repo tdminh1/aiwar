@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { ArticleSummary } from "@/components/ArticleSummary";
+import { ReadToggle } from "@/components/ReadToggle";
 import { ReaderCloseButton } from "@/components/ReaderSheet";
 import { RelatedUpdates } from "@/components/RelatedUpdates";
 import { SafeImage } from "@/components/SafeImage";
@@ -10,11 +11,12 @@ import type { ArticleSummary as ArticleSummaryData } from "@/lib/types";
 type ArticleReaderProps = {
   data: ArticlePageData;
   savedSummary: ArticleSummaryData | null;
+  isRead: boolean;
   /** True when shown over the feed, false on the standalone article page. */
   inSheet?: boolean;
 };
 
-export function ArticleReader({ data, savedSummary, inSheet = false }: ArticleReaderProps) {
+export function ArticleReader({ data, savedSummary, isRead, inSheet = false }: ArticleReaderProps) {
   const { article, relatedArticles, sources, topics } = data;
   const source = sources.find((item) => item.id === article.source_id);
 
@@ -44,6 +46,7 @@ export function ArticleReader({ data, savedSummary, inSheet = false }: ArticleRe
                 <span className="cat-chip">{article.category}</span>
               </>
             ) : null}
+            <ReadToggle key={article.id} articleId={article.id} initialRead={isRead} />
           </div>
           <h1>{article.title}</h1>
           <p className="story-dek">{compactText(article.excerpt || articleSeoSummary(article), 260)}</p>

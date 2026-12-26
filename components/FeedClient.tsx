@@ -13,10 +13,11 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { DigestPanel } from "@/components/DigestPanel";
 import { FeedTopbar } from "@/components/FeedTopbar";
 import { FeedTrail } from "@/components/FeedTrail";
+import { useReadChanges } from "@/components/read-state";
 import { SafeImage } from "@/components/SafeImage";
 import { loginPathForCurrentPage } from "@/lib/auth-utils";
 import { articlePath } from "@/lib/routing";
@@ -46,6 +47,7 @@ type StoredFeedState = {
   filters: Filters;
   view: "list" | "grid";
   collapsedWeeks: Record<string, boolean>;
+  unreadOnly: boolean;
 };
 
 const FEED_STATE_KEY = "aiwar.feed-state.v1";
@@ -136,11 +138,13 @@ function ArticleMeta({
   sources,
   categories,
   now,
+  read,
 }: {
   article: Article;
   sources: Source[];
   categories: CategoryOption[];
   now: Date;
+  read: boolean;
 }) {
   const source = sources.find((item) => item.id === article.source_id);
   const category = categories.find((item) => item.id === article.category);
@@ -161,6 +165,12 @@ function ArticleMeta({
       ) : null}
       <span className="dot-sep">·</span>
       <span>{article.read_minutes || 4} min read</span>
+      {read ? (
+        <span className="read-mark">
+          <Check size={12} strokeWidth={2.5} />
+          Read
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -170,16 +180,18 @@ function FeaturedArticleItem({
   sources,
   categories,
   now,
+  read,
 }: {
   article: Article;
   sources: Source[];
   categories: CategoryOption[];
   now: Date;
+  read: boolean;
 }) {
   return (
-    <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
+    <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="featured-item-body">
-        <ArticleMeta article={article} sources={sources} categories={categories} now={now} />
+        <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h2 className="featured-title">{article.title}</h2>
         {article.excerpt ? <p className="featured-excerpt">{article.excerpt}</p> : null}
       </div>
@@ -197,11 +209,13 @@ function FeaturedSection({
   sources,
   categories,
   now,
+  isRead,
 }: {
   articles: Article[];
   sources: Source[];
   categories: CategoryOption[];
   now: Date;
+  isRead: (id: string) => boolean;
 }) {
   if (!articles.length) return null;
 
@@ -222,6 +236,7 @@ function FeaturedSection({
             sources={sources}
             categories={categories}
             now={now}
+            read={isRead(article.id)}
           />
         ))}
       </div>
@@ -234,21 +249,23 @@ function ArticleCard({
   sources,
   categories,
   now,
+  read,
 }: {
   article: Article;
   sources: Source[];
   categories: CategoryOption[];
   now: Date;
+  read: boolean;
 }) {
   return (
-    <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
+    <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       {article.thumbnail_url ? (
         <div className="article-card-img">
           <SafeImage src={article.thumbnail_url} loading="lazy" />
         </div>
       ) : null}
       <div className="article-card-body">
-        <ArticleMeta article={article} sources={sources} categories={categories} now={now} />
+        <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h3 className="article-card-title">{article.title}</h3>
         <p className="article-card-excerpt">{article.excerpt}</p>
       </div>
@@ -261,18 +278,20 @@ function ArticleRow({
   sources,
   categories,
   now,
+  read,
 }: {
   article: Article;
   sources: Source[];
   categories: CategoryOption[];
   now: Date;
+  read: boolean;
 }) {
   const source = sources.find((item) => item.id === article.source_id);
 
   return (
-    <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
+    <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="article-body">
-        <ArticleMeta article={article} sources={sources} categories={categories} now={now} />
+        <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h3 className="article-title">{article.title}</h3>
         <p className="article-excerpt">{article.excerpt}</p>
         <div className="article-foot">
@@ -518,10 +537,12 @@ function RightDiscovery({ xQuotes, now, isAdmin }: { xQuotes: XQuote[]; now: Dat
 
 export function FeedClient({
   initialData,
+  initialReadIds,
   email,
   isAdmin,
 }: {
   initialData: FeedData;
+  initialReadIds: string[];
   email: string;
   isAdmin: boolean;
 }) {
@@ -533,6 +554,13 @@ export function FeedClient({
   const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
   const [view, setView] = useState<"list" | "grid">("list");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const readChanges = useReadChanges();
+  const initiallyRead = useMemo(() => new Set(initialReadIds), [initialReadIds]);
+  const isRead = useCallback((id: string) => readChanges.get(id) ?? initiallyRead.has(id), [readChanges, initiallyRead]);
+  // "Unread" hides what was read when it was switched on. Articles read after
+  // that stay in place, so closing one does not shift the list under the reader.
+  const [readWhenFiltered, setReadWhenFiltered] = useState<ReadonlySet<string> | null>(null);
+  const unreadOnly = readWhenFiltered !== null;
   const [hasRestoredFeedState, setHasRestoredFeedState] = useState(false);
   const [filters, setFilters] = useState<Filters>({
     category: "all",
@@ -570,6 +598,7 @@ export function FeedClient({
             sort,
           });
         }
+        if (stored.unreadOnly === true) setReadWhenFiltered(new Set(initialReadIds));
         if (stored.view === "list" || stored.view === "grid") setView(stored.view);
         if (stored.collapsedWeeks && typeof stored.collapsedWeeks === "object") {
           setCollapsedWeeks(
@@ -584,18 +613,19 @@ export function FeedClient({
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [initialData.categories, initialData.sources]);
+  }, [initialData.categories, initialData.sources, initialReadIds]);
 
   useEffect(() => {
     if (!hasRestoredFeedState) return;
-    const state: StoredFeedState = { filters, view, collapsedWeeks };
+    const state: StoredFeedState = { filters, view, collapsedWeeks, unreadOnly };
     window.sessionStorage.setItem(FEED_STATE_KEY, JSON.stringify(state));
-  }, [collapsedWeeks, filters, hasRestoredFeedState, view]);
+  }, [collapsedWeeks, filters, hasRestoredFeedState, unreadOnly, view]);
 
   const filtered = useMemo(() => {
     let list = articles.slice();
     if (filters.category !== "all") list = list.filter((article) => article.category === filters.category);
     list = list.filter((article) => filters.sources.includes(article.source_id));
+    if (readWhenFiltered) list = list.filter((article) => !(readWhenFiltered.has(article.id) && isRead(article.id)));
     if (filters.search.trim()) {
       const query = filters.search.toLowerCase();
       list = list.filter((article) =>
@@ -616,7 +646,7 @@ export function FeedClient({
       return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
     });
     return list;
-  }, [filters, articles, initialNow]);
+  }, [filters, articles, initialNow, readWhenFiltered, isRead]);
 
   const featuredArticles = filtered.filter((article) => isWithinLastHours(article.published_at, initialNow, 24));
   const featuredIds = new Set(featuredArticles.map((article) => article.id));
@@ -656,7 +686,13 @@ export function FeedClient({
     if (kind === "date") setFilters({ ...filters, datePreset: "all" });
   };
 
-  const resetFilters = () =>
+  function toggleUnreadOnly() {
+    const readNow = articles.filter((article) => isRead(article.id)).map((article) => article.id);
+    setReadWhenFiltered(unreadOnly ? null : new Set([...initialReadIds, ...readNow]));
+  }
+
+  const resetFilters = () => {
+    setReadWhenFiltered(null);
     setFilters({
       category: "all",
       sources: initialData.sources.map((source) => source.id),
@@ -664,6 +700,7 @@ export function FeedClient({
       datePreset: "all",
       sort: "newest",
     });
+  };
 
   function toggleWeek(key: string) {
     setCollapsedWeeks((items) => ({ ...items, [key]: !items[key] }));
@@ -736,7 +773,7 @@ export function FeedClient({
               {selectedCategory && filters.category !== "all" ? selectedCategory.name : "Intelligence feed"}
             </h1>
             <p>
-              {activeFilterPills.length > 0
+              {activeFilterPills.length > 0 || unreadOnly
                 ? `${filtered.length} of ${articles.length} loaded articles`
                 : `${articles.length} of ${articlesTotal} articles`}
               <span aria-hidden="true"> · </span>
@@ -744,10 +781,18 @@ export function FeedClient({
             </p>
           </div>
           <div className="feed-tools">
-            <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)}>
+            <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)} aria-label="Filters">
               <SlidersHorizontal size={14} />
-              Filters
+              <span className="mobile-filter-label">Filters</span>
               {activeFilterPills.length > 0 ? <span className="filter-count">{activeFilterPills.length}</span> : null}
+            </button>
+            <button
+              type="button"
+              className={`unread-toggle ${unreadOnly ? "active" : ""}`}
+              onClick={toggleUnreadOnly}
+              aria-pressed={unreadOnly}
+            >
+              Unread
             </button>
             <DigestPanel />
             <div className="view-toggle">
@@ -795,8 +840,12 @@ export function FeedClient({
         {filtered.length === 0 ? (
           <div className="empty">
             <SearchX size={28} style={{ color: "var(--mute)" }} />
-            <h3>No articles match your filters</h3>
-            <p>Try widening the date range or enabling more sources.</p>
+            <h3>{unreadOnly ? "No unread articles here" : "No articles match your filters"}</h3>
+            <p>
+              {unreadOnly
+                ? "You have read everything that matches. Reset the filters to see it all."
+                : "Try widening the date range or enabling more sources."}
+            </p>
             <button className="btn" onClick={resetFilters}>
               Reset filters
             </button>
@@ -809,6 +858,7 @@ export function FeedClient({
                 sources={initialData.sources}
                 categories={initialData.categories}
                 now={initialNow}
+                isRead={isRead}
               />
             ) : null}
             <div className={view === "grid" ? "feed-grid-wrap" : "feed-list"}>
@@ -832,6 +882,7 @@ export function FeedClient({
                               sources={initialData.sources}
                               categories={initialData.categories}
                               now={initialNow}
+                              read={isRead(article.id)}
                             />
                           ))}
                         </div>
@@ -843,6 +894,7 @@ export function FeedClient({
                             sources={initialData.sources}
                             categories={initialData.categories}
                             now={initialNow}
+                            read={isRead(article.id)}
                           />
                         ))
                       )

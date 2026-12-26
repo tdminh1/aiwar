@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleReader } from "@/components/ArticleReader";
+import { isArticleRead } from "@/lib/article-reads";
 import { getSavedArticleSummary } from "@/lib/article-summary";
 import {
   articleJsonLd,
@@ -10,6 +11,7 @@ import {
   getArticlePageData,
 } from "@/lib/articles";
 import { breadcrumbJsonLd, compactText, organizationJsonLd, SITE_NAME } from "@/lib/seo";
+import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 
 type ArticlePageProps = {
   params: Promise<{
@@ -63,10 +65,14 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const data = await getArticlePageData(slug);
+  const [data, user] = await Promise.all([getArticlePageData(slug), getAuthenticatedUser()]);
   if (!data) notFound();
 
   const { article } = data;
+  const [savedSummary, isRead] = await Promise.all([
+    getSavedArticleSummary(article.id),
+    isArticleRead(user?.id, article.id),
+  ]);
   const jsonLd = [
     organizationJsonLd(),
     breadcrumbJsonLd([
@@ -84,7 +90,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <ArticleReader data={data} savedSummary={await getSavedArticleSummary(article.id)} />
+      <ArticleReader data={data} savedSummary={savedSummary} isRead={isRead} />
     </main>
   );
 }
