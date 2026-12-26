@@ -4,6 +4,7 @@ import { ArticleReader } from "@/components/ArticleReader";
 import { isArticleRead } from "@/lib/article-reads";
 import { getSavedArticleSummary } from "@/lib/article-summary";
 import {
+  articleIdFromSlug,
   articleJsonLd,
   articlePath,
   articleSeoSummary,
@@ -65,14 +66,18 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const [data, user] = await Promise.all([getArticlePageData(slug), getAuthenticatedUser()]);
+  const id = articleIdFromSlug(slug);
+  if (!id) notFound();
+
+  const user = await getAuthenticatedUser();
+  const [data, savedSummary, isRead] = await Promise.all([
+    getArticlePageData(slug),
+    getSavedArticleSummary(id),
+    isArticleRead(user?.id, id),
+  ]);
   if (!data) notFound();
 
   const { article } = data;
-  const [savedSummary, isRead] = await Promise.all([
-    getSavedArticleSummary(article.id),
-    isArticleRead(user?.id, article.id),
-  ]);
   const jsonLd = [
     organizationJsonLd(),
     breadcrumbJsonLd([

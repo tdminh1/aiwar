@@ -16,13 +16,16 @@ export async function generateMetadata({ params }: PaperPageProps): Promise<Meta
 
 export default async function PaperPage({ params }: PaperPageProps) {
   const id = paperIdFromSlug((await params).slug);
-  const [paper, user] = await Promise.all([getPaper(id), getAuthenticatedUser()]);
+  if (!id) notFound();
+
+  const user = await getAuthenticatedUser();
+  const [paper, savedSummary, isRead] = await Promise.all([
+    getPaper(id),
+    getSavedPaperSummary(id),
+    isArticleRead(user?.id, id, "papers"),
+  ]);
   if (!paper) notFound();
 
-  const [savedSummary, isRead] = await Promise.all([
-    getSavedPaperSummary(paper.id),
-    isArticleRead(user?.id, paper.id, "papers"),
-  ]);
   return (
     <main>
       <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} />

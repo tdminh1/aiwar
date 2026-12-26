@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Article, Source, Topic } from "@/lib/types";
 import { absoluteUrl, compactText, SITE_NAME, slugify } from "@/lib/seo";
@@ -130,7 +132,8 @@ export function topicKeyPoints(data: TopicPageData) {
   return data.articles.slice(0, 4).map((article) => compactText(article.title, 120));
 }
 
-export async function getArticlePageData(slug: string): Promise<ArticlePageData | null> {
+// Cached per request: the page and its metadata both need it.
+export const getArticlePageData = cache(async (slug: string): Promise<ArticlePageData | null> => {
   const id = articleIdFromSlug(slug);
   if (!id || !hasSupabaseServerEnv()) return null;
 
@@ -156,9 +159,10 @@ export async function getArticlePageData(slug: string): Promise<ArticlePageData 
     sources: (sourcesResult.data ?? []) as ArticlePageData["sources"],
     topics: ((topicsResult.data ?? []) as Topic[]).filter((topic) => topicMatchesArticle(topic, typedArticle)).slice(0, 3),
   };
-}
+});
 
-export async function getTopicPageData(slug: string): Promise<TopicPageData | null> {
+// Cached per request: the page and its metadata both need it.
+export const getTopicPageData = cache(async (slug: string): Promise<TopicPageData | null> => {
   if (!hasSupabaseServerEnv()) return null;
 
   const supabase = createSupabaseServerClient();
@@ -207,7 +211,7 @@ export async function getTopicPageData(slug: string): Promise<TopicPageData | nu
         .sort()
         .at(-1) ?? null,
   };
-}
+});
 
 export async function getSitemapArticles(limit = 5000) {
   if (!hasSupabaseServerEnv()) return [];

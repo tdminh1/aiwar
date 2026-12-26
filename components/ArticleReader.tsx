@@ -54,7 +54,7 @@ export function ArticleReader({ data, savedSummary, isRead, inSheet = false }: A
 
         {article.thumbnail_url ? (
           <figure className="story-media">
-            <SafeImage src={article.thumbnail_url} />
+            <SafeImage src={article.thumbnail_url} sizes="(max-width: 820px) 100vw, 820px" />
           </figure>
         ) : null}
 

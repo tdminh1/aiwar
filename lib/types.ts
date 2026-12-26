@@ -134,8 +134,6 @@ export type FeedData = {
   categories: CategoryOption[];
   articles: Article[];
   articlesTotal: number;
-  topics: Topic[];
-  mostRead: Article[];
   xQuotes: XQuote[];
   lastCrawledAt: string | null;
   renderedAt: string;

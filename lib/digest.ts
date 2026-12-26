@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "@/lib/categories";
@@ -426,7 +428,8 @@ export async function getWeeklyDigestList(limit = 52) {
   return (data ?? []) as WeeklyDigest[];
 }
 
-export async function getWeeklyDigestPageData(slug: string): Promise<WeeklyDigestDetail | null> {
+// Cached per request: the page and its metadata both need it.
+export const getWeeklyDigestPageData = cache(async (slug: string): Promise<WeeklyDigestDetail | null> => {
   if (!hasSupabaseServerEnv() || !WEEK_START_PATTERN.test(slug)) return null;
 
   const supabase = createSupabaseServerClient();
@@ -478,4 +481,4 @@ export async function getWeeklyDigestPageData(slug: string): Promise<WeeklyDiges
     .sort((a, b) => b.count - a.count);
 
   return { digest, sourceStats, categories };
-}
+});

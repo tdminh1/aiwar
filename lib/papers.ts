@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { load } from "cheerio";
 import { XMLParser } from "fast-xml-parser";
 
@@ -253,7 +255,8 @@ export async function getPapers(): Promise<{ papers: PaperListItem[]; failed: bo
   return { papers, failed: false };
 }
 
-export async function getPaper(id: string | null): Promise<Paper | null> {
+// Cached per request: the page and its metadata both need it.
+export const getPaper = cache(async (id: string | null): Promise<Paper | null> => {
   if (!id || !hasSupabaseServerEnv()) return null;
 
   const { data, error } = await createSupabaseServerClient()
@@ -263,4 +266,4 @@ export async function getPaper(id: string | null): Promise<Paper | null> {
     .maybeSingle();
   if (error) throw error;
   return data as Paper | null;
-}
+});

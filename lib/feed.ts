@@ -2,15 +2,13 @@ import "server-only";
 
 import { CATEGORIES } from "@/lib/categories";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
-import type { Article, FeedData, Source, Topic, XQuote } from "@/lib/types";
+import type { Article, FeedData, Source, XQuote } from "@/lib/types";
 
 const EMPTY_FEED: FeedData = {
   sources: [],
   categories: CATEGORIES,
   articles: [],
   articlesTotal: 0,
-  topics: [],
-  mostRead: [],
   xQuotes: [],
   lastCrawledAt: null,
   renderedAt: new Date().toISOString(),
@@ -26,7 +24,7 @@ export async function getFeedData(): Promise<FeedData> {
 
   const supabase = createSupabaseServerClient();
 
-  const [sourcesResult, articlesResult, topicsResult, mostReadResult, xQuotesResult] = await Promise.all([
+  const [sourcesResult, articlesResult, xQuotesResult] = await Promise.all([
     supabase
       .from("sources")
       .select("*")
@@ -38,15 +36,6 @@ export async function getFeedData(): Promise<FeedData> {
       .order("published_at", { ascending: false, nullsFirst: false })
       .limit(80),
     supabase
-      .from("topics")
-      .select("*")
-      .order("trend_score", { ascending: false })
-      .limit(12),
-    supabase
-      .from("most_read_articles")
-      .select("*")
-      .limit(5),
-    supabase
       .from("x_quotes")
       .select("*")
       .order("posted_at", { ascending: false, nullsFirst: false })
@@ -55,14 +44,10 @@ export async function getFeedData(): Promise<FeedData> {
 
   if (sourcesResult.error) throw sourcesResult.error;
   if (articlesResult.error) throw articlesResult.error;
-  if (topicsResult.error) throw topicsResult.error;
-  if (mostReadResult.error) throw mostReadResult.error;
   if (xQuotesResult.error) throw xQuotesResult.error;
 
   const sources = (sourcesResult.data ?? []) as Source[];
   const articles = (articlesResult.data ?? []) as Article[];
-  const mostRead = (mostReadResult.data ?? []) as Article[];
-  const topics = (topicsResult.data ?? []) as Topic[];
   const xQuotes = (xQuotesResult.data ?? []) as XQuote[];
   const lastCrawledAt =
     sources
@@ -76,8 +61,6 @@ export async function getFeedData(): Promise<FeedData> {
     categories: CATEGORIES,
     articles,
     articlesTotal: articlesResult.count ?? articles.length,
-    topics,
-    mostRead,
     xQuotes,
     lastCrawledAt,
     renderedAt,
