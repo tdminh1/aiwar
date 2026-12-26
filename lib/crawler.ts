@@ -348,9 +348,16 @@ async function crawlRss(source: Source, config: SourceConfig, cutoff: Date) {
   const xml = await fetchText(config.rssUrl);
   const parsed = parser.parse(xml);
   const channel = parsed.rss?.channel;
-  return arrayify<FeedItem>(channel?.item ?? parsed.feed?.entry)
-    .map((item) => rowFromFeedItem(item, source, config, cutoff))
+  const rows = arrayify<FeedItem>(channel?.item ?? parsed.feed?.entry)
+    .map((item) => rowFromFeedItem(item, source, config, new Date(0)))
     .filter((row): row is ArticleRow => Boolean(row));
+
+  // A feed with no readable article at all is broken or changed format. Fail the
+  // run instead of reporting a success with 0 articles.
+  if (!rows.length) {
+    throw new Error(`No dated articles found in ${config.rssUrl}; the feed may be empty or its format may have changed.`);
+  }
+  return rows.filter((row) => isRecent(row.published_at, cutoff));
 }
 
 /**

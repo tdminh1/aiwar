@@ -63,7 +63,7 @@ The app exposes a protected `/api/crawl` endpoint for scheduled crawlers.
 
 Set `CRON_SECRET` in both `.env.local` and Vercel Production environment variables. The API route rejects requests without `Authorization: Bearer <CRON_SECRET>`.
 
-The production project currently uses an external scheduler that calls `/api/crawl` approximately every two hours with the bearer token. Keep the scheduler and Vercel `CRON_SECRET` values identical.
+The production project currently uses an external scheduler ([cron-job.org](https://console.cron-job.org/)) that calls `/api/crawl` every 30 minutes with the bearer token. Keep the scheduler and Vercel `CRON_SECRET` values identical.
 
 Run the crawler manually with:
 
@@ -132,7 +132,7 @@ curl -X POST "https://your-deployment/api/digest/generate" \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-Unlike `/api/crawl` (which needs every-two-hours frequency, beyond what Vercel's Hobby-plan Cron allows, hence the external scheduler above), a weekly cadence fits Vercel's native Cron Jobs directly. `vercel.json` registers one:
+Unlike `/api/crawl` (which runs every 30 minutes, beyond what Vercel's Hobby-plan Cron allows, hence the external scheduler above), a weekly cadence fits Vercel's native Cron Jobs directly. `vercel.json` registers one:
 
 ```json
 {
