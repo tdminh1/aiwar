@@ -637,8 +637,10 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
     activeFilterPills.push({ k: "date", label: map[filters.datePreset] });
   }
 
+  // The heading already names the selected category, so it gets no tag.
+  const tagPills = activeFilterPills.filter((pill) => pill.k !== "category");
+
   const clearFilter = (kind: string, sourceId?: string) => {
-    if (kind === "category") setFilters({ ...filters, category: "all" });
     if (kind === "source" && sourceId) setFilters({ ...filters, sources: [...filters.sources, sourceId] });
     if (kind === "search") setFilters({ ...filters, search: "" });
     if (kind === "date") setFilters({ ...filters, datePreset: "all" });
@@ -712,7 +714,9 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
         <main className="feed-col">
         <header className="feed-head">
           <div className="feed-head-title">
-            <h1>{selectedCategory && filters.category !== "all" ? selectedCategory.name : "Intelligence feed"}</h1>
+            <h1 className={filters.category !== "all" ? "is-filtered" : undefined}>
+              {selectedCategory && filters.category !== "all" ? selectedCategory.name : "Intelligence feed"}
+            </h1>
             <p>
               {activeFilterPills.length > 0
                 ? `${filtered.length} of ${articles.length} loaded articles`
@@ -757,9 +761,9 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
           </div>
         ) : null}
 
-        {activeFilterPills.length > 0 ? (
+        {tagPills.length > 0 ? (
           <div className="active-filters">
-            {activeFilterPills.map((pill, index) => (
+            {tagPills.map((pill, index) => (
               <span key={index} className="fp">
                 {pill.label}
                 <button onClick={() => clearFilter(pill.k, pill.v)} aria-label="Remove filter">

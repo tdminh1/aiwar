@@ -532,6 +532,7 @@ button { font-family: inherit; cursor: pointer; }
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
+.feed-head h1.is-filtered { color: var(--ember-hover); }
 .feed-head p {
   margin: 6px 0 0;
   color: var(--mute);
