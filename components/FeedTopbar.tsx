@@ -3,10 +3,10 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export function FeedTopbar({ email }: { email: string }) {
+export function FeedTopbar({ email, children }: { email: string; children?: ReactNode }) {
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -29,6 +29,7 @@ export function FeedTopbar({ email }: { email: string }) {
   return (
     <header className="feed-topbar">
       <Link href="/feed"><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
+      {children}
       <div>
         <small>{signOutError || email}</small>
         <button onClick={signOut} disabled={isSigningOut}>

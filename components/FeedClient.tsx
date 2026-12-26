@@ -15,6 +15,8 @@ import {
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { DigestPanel } from "@/components/DigestPanel";
+import { FeedTopbar } from "@/components/FeedTopbar";
+import { FeedTrail } from "@/components/FeedTrail";
 import { SafeImage } from "@/components/SafeImage";
 import { loginPathForCurrentPage } from "@/lib/auth-utils";
 import { articlePath } from "@/lib/routing";
@@ -175,7 +177,7 @@ function FeaturedArticleItem({
   now: Date;
 }) {
   return (
-    <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)}>
+    <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="featured-item-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} />
         <h2 className="featured-title">{article.title}</h2>
@@ -239,7 +241,7 @@ function ArticleCard({
   now: Date;
 }) {
   return (
-    <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)}>
+    <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
       {article.thumbnail_url ? (
         <div className="article-card-img">
           <SafeImage src={article.thumbnail_url} loading="lazy" />
@@ -268,7 +270,7 @@ function ArticleRow({
   const source = sources.find((item) => item.id === article.source_id);
 
   return (
-    <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)}>
+    <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="article-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} />
         <h3 className="article-title">{article.title}</h3>
@@ -514,7 +516,15 @@ function RightDiscovery({ xQuotes, now, isAdmin }: { xQuotes: XQuote[]; now: Dat
   );
 }
 
-export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; isAdmin: boolean }) {
+export function FeedClient({
+  initialData,
+  email,
+  isAdmin,
+}: {
+  initialData: FeedData;
+  email: string;
+  isAdmin: boolean;
+}) {
   const initialNow = useMemo(() => new Date(initialData.renderedAt), [initialData.renderedAt]);
   const [articles, setArticles] = useState<Article[]>(initialData.articles);
   const [articlesTotal, setArticlesTotal] = useState(initialData.articlesTotal);
@@ -695,6 +705,14 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
   }
 
   return (
+    <>
+    <FeedTopbar email={email}>
+      <FeedTrail
+        articles={filtered}
+        sources={initialData.sources}
+        layoutKey={`${view}:${JSON.stringify(collapsedWeeks)}`}
+      />
+    </FeedTopbar>
     <div className="shell feed-private-shell">
       <div className="feed-shell">
         <aside className="left-side">
@@ -880,5 +898,6 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
         </div>
       ) : null}
     </div>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FeedClient } from "@/components/FeedClient";
-import { FeedTopbar } from "@/components/FeedTopbar";
 import { isAdminEmail } from "@/lib/admin";
 import { getFeedData } from "@/lib/feed";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
@@ -22,8 +21,7 @@ export default async function FeedPage() {
 
   return (
     <main className="feed-app">
-      <FeedTopbar email={user.email || "Member"} />
-      <FeedClient initialData={feedData} isAdmin={isAdminEmail(user.email)} />
+      <FeedClient initialData={feedData} email={user.email || "Member"} isAdmin={isAdminEmail(user.email)} />
     </main>
   );
 }
