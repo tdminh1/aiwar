@@ -115,6 +115,12 @@ Opening an article shows a Vietnamese summary. The first signed-in reader trigge
 
 An article counts as read once it has been open for three seconds. The feed marks it and can show unread articles only; the article header can undo it. State is stored per member in `article_reads`. Run `supabase/20261227_article_reads.sql` once before deploying.
 
+## Papers
+
+`/papers` lists the top AI papers of the last eight weeks, ten per week, in the order picked by [DAIR.AI](https://github.com/dair-ai/AI-Papers-of-the-Week). That repository has no license, so only its paper links and ranking are used; titles, authors, and abstracts come from arXiv. Each paper gets a Vietnamese reading guide, saved in `paper_summaries`.
+
+`/api/crawl` calls `/api/crawl-papers` after every crawl. It adds new papers and summarizes up to three papers of the newest week per run; older ones are summarized when first opened. Run `supabase/20261227_papers.sql` once before deploying.
+
 ## Weekly AI Digest
 
 `/api/digest/generate` summarizes everything crawled in the most recently completed ISO week (Mon-Sun, UTC) into one `weekly_digests` row, grouped by category. It is grounded strictly in that week's crawled articles — see [`docs/weekly-ai-digest-plan.md`](./docs/weekly-ai-digest-plan.md) for the full feature scope.

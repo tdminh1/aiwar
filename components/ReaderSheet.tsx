@@ -10,8 +10,8 @@ const CLOSE_MS = 180;
 
 const CloseSheetContext = createContext<(() => void) | null>(null);
 
-/** Raised sheet that shows an article over the feed. Closes with X, Escape, a click outside, or browser Back. */
-export function ReaderSheet({ children }: { children: ReactNode }) {
+/** Raised sheet that shows an article over the page it was opened from. Closes with X, Escape, a click outside, or browser Back. */
+export function ReaderSheet({ children, label = "Article" }: { children: ReactNode; label?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -51,7 +51,7 @@ export function ReaderSheet({ children }: { children: ReactNode }) {
     <dialog
       ref={dialogRef}
       className={`reader-sheet ${closing ? "is-closing" : ""}`}
-      aria-label="Article"
+      aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -74,16 +74,16 @@ export function ReaderSheet({ children }: { children: ReactNode }) {
   );
 }
 
-/** Closes the sheet; on the standalone article page it leads to the feed. */
-export function ReaderCloseButton() {
+/** Closes the sheet; on a standalone page it leads back to the list. */
+export function ReaderCloseButton({ home = "/feed" }: { home?: string }) {
   const close = useContext(CloseSheetContext);
 
   return close ? (
-    <button type="button" className="reader-close" onClick={close} aria-label="Close article">
+    <button type="button" className="reader-close" onClick={close} aria-label="Close">
       <X size={18} />
     </button>
   ) : (
-    <Link className="reader-close" href="/feed" aria-label="Close article and go to the feed">
+    <Link className="reader-close" href={home} aria-label="Close and go to the list">
       <X size={18} />
     </Link>
   );

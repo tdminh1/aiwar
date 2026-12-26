@@ -2860,7 +2860,29 @@ button { font-family: inherit; cursor: pointer; }
   width: 132px;
 }
 
+.topbar-tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 20px;
+}
+.topbar-tabs a {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  /* Sits on the header's own bottom line. */
+  margin-bottom: -1px;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+.topbar-tabs a:hover { color: var(--ink); }
+.topbar-tabs a[aria-current] {
+  border-bottom-color: var(--ember);
+  color: var(--ink);
+}
+
 .feed-topbar > div {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -3070,13 +3092,122 @@ button { font-family: inherit; cursor: pointer; }
     padding: 0 16px;
   }
 
-  .feed-topbar small {
+  .feed-topbar small,
+  .feed-topbar > div button span {
     display: none;
+  }
+
+  /* Only the mark, to leave room for the tabs and the scrolled articles. */
+  .feed-topbar > a img {
+    width: 52px;
+    height: 37px;
+    object-fit: cover;
+    object-position: left;
+  }
+
+  .feed-topbar > a { flex-shrink: 0; }
+  .topbar-tabs { gap: 14px; }
+
+  /* No hover on touch screens, and hidden tips would still widen the page. */
+  .feed-trail-tip { display: none; }
+
+  .papers-shell .feed-head {
+    align-items: flex-end;
+    flex-direction: row;
   }
 
   .feed-private-shell {
     padding-top: 28px;
   }
+}
+
+@media (max-width: 380px) {
+  .feed-topbar { gap: 10px; }
+  .topbar-tabs { gap: 12px; }
+  .feed-topbar .feed-trail .feed-trail-more { display: none; }
+}
+
+/* =========================================================
+   PAPERS
+   ========================================================= */
+.papers-shell {
+  width: min(720px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 40px 0 96px;
+}
+.papers-shell .feed-head a,
+.paper-credit a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.paper-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.paper-row:last-child { border-bottom: none; }
+.paper-rank {
+  color: var(--ember);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
+  font-variant-numeric: tabular-nums;
+}
+.paper-row.is-read .paper-rank { color: var(--mute-2); }
+.paper-row .article-title { font-size: 18px; line-height: 1.32; }
+.paper-row:hover .article-title { color: var(--ember); }
+.paper-row .article-excerpt[lang="vi"] {
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  -webkit-line-clamp: 3;
+}
+.paper-row.is-read .article-excerpt { color: var(--mute); }
+.paper-authors {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.reader-bar-links {
+  display: flex;
+  justify-self: end;
+  gap: 8px;
+  white-space: nowrap;
+}
+/* Without a picture, the first section already draws this line. */
+.paper-page .story-header {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.paper-page h1 { font-size: clamp(26px, 4vw, 36px); }
+.paper-guide {
+  display: grid;
+  gap: 26px;
+}
+.paper-guide > div {
+  display: grid;
+  gap: 8px;
+}
+.paper-guide h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.paper-lead {
+  padding-left: 16px;
+  border-left: 3px solid var(--ember);
+  color: var(--ink);
+  font-weight: 600;
+}
+.paper-abstract p { color: var(--mute); }
+.paper-credit {
+  margin: 0;
+  color: var(--mute);
+  font-size: 12px;
 }
 
 /* =========================================================

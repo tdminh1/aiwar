@@ -8,7 +8,15 @@ import { markArticle, useReadChanges } from "@/components/read-state";
 const READ_AFTER_MS = 3_000;
 
 /** Marks the open article as read after a moment, and lets the reader change that. */
-export function ReadToggle({ articleId, initialRead }: { articleId: string; initialRead: boolean }) {
+export function ReadToggle({
+  articleId,
+  initialRead,
+  kind = "articles",
+}: {
+  articleId: string;
+  initialRead: boolean;
+  kind?: "articles" | "papers";
+}) {
   const read = useReadChanges().get(articleId) ?? initialRead;
   const [failed, setFailed] = useState(false);
   // Once settled, by the timer or by hand, the timer never overrides the reader.
@@ -19,15 +27,15 @@ export function ReadToggle({ articleId, initialRead }: { articleId: string; init
     const timer = setTimeout(() => {
       if (settled.current) return;
       settled.current = true;
-      void markArticle(articleId, true);
+      void markArticle(articleId, true, kind);
     }, READ_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [articleId]);
+  }, [articleId, kind]);
 
   async function toggle() {
     settled.current = true;
     setFailed(false);
-    if (!(await markArticle(articleId, !read))) setFailed(true);
+    if (!(await markArticle(articleId, !read, kind))) setFailed(true);
   }
 
   return (

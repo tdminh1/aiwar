@@ -27,11 +27,11 @@ export function useReadChanges() {
 }
 
 /** Updates the UI at once, saves, and undoes the change if saving fails. */
-export async function markArticle(articleId: string, read: boolean) {
+export async function markArticle(articleId: string, read: boolean, kind: "articles" | "papers" = "articles") {
   const previous = changes;
   publish(new Map(changes).set(articleId, read));
 
-  const response = await fetch(`/api/articles/${articleId}/read`, { method: read ? "PUT" : "DELETE" }).catch(() => null);
+  const response = await fetch(`/api/${kind}/${articleId}/read`, { method: read ? "PUT" : "DELETE" }).catch(() => null);
   if (response?.ok) return true;
 
   const reverted = new Map(changes);

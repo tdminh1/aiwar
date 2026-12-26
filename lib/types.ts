@@ -141,3 +141,36 @@ export type FeedData = {
   renderedAt: string;
   isConfigured: boolean;
 };
+
+export type Paper = {
+  id: string;
+  url: string;
+  arxiv_id: string | null;
+  title: string;
+  authors: string[];
+  abstract: string | null;
+  pdf_url: string | null;
+  /** First and last day of the weekly list the paper was featured in. */
+  week_start: string;
+  week_end: string;
+  rank: number;
+  published_at: string | null;
+};
+
+export type PaperListItem = Paper & {
+  /** One-line Vietnamese takeaway, once the paper has been summarized. */
+  headline: string | null;
+};
+
+/** Vietnamese reading guide shown on the paper page (lib/paper-summary.ts). */
+export type PaperSummary = {
+  headline: string;
+  problem: string;
+  approach: string;
+  results: string[];
+  limitations: string;
+  significance: string;
+  /** "abstract" when the full paper could not be read. */
+  basis: "full" | "abstract";
+  generated_at: string;
+};

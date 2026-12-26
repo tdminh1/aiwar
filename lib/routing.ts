@@ -1,4 +1,4 @@
-import type { Article, Topic, WeeklyDigest } from "@/lib/types";
+import type { Article, Paper, Topic, WeeklyDigest } from "@/lib/types";
 import { absoluteUrl, slugify } from "@/lib/seo";
 
 const UUID_AT_END = /([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
@@ -12,6 +12,14 @@ export function articleUrl(article: Pick<Article, "id" | "title">) {
 }
 
 export function articleIdFromSlug(slug: string) {
+  return slug.match(UUID_AT_END)?.[1] ?? null;
+}
+
+export function paperPath(paper: Pick<Paper, "id" | "title">) {
+  return `/papers/${slugify(paper.title) || "paper"}-${paper.id}`;
+}
+
+export function paperIdFromSlug(slug: string) {
   return slug.match(UUID_AT_END)?.[1] ?? null;
 }
 
