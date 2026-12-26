@@ -333,8 +333,10 @@ export function createGrid(
 
   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
   const paintable = source as PaintableCanvas;
+  // Only capture content that actually lives inside the source canvas.
   const htmlInCanvas = Boolean(
     sourceCtx &&
+    source.contains(content) &&
     typeof sourceCtx.drawElementImage === "function" &&
     typeof paintable.requestPaint === "function",
   );

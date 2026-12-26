@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   createGrid,
-  supportsHtmlInCanvas,
   type GridInstance,
   type GridOptions,
 } from "./GridVanilla";
@@ -21,22 +14,15 @@ export interface GridProps extends GridOptions {
   style?: React.CSSProperties;
 }
 
-const emptySubscribe = () => () => {};
-
+// The children always render as normal HTML, and the ripple effect is drawn on its own canvas.
+// The experimental html-in-canvas mode is deliberately not used: Chrome 159 ships
+// the API with different markup requirements, which left the whole hero blank.
 export function Grid({ children, className, style, ...options }: GridProps) {
   const sourceRef = useRef<HTMLCanvasElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const outputRef = useRef<HTMLCanvasElement>(null);
   const instanceRef = useRef<GridInstance | null>(null);
   const [initialOptions] = useState(options);
-  const [failed, setFailed] = useState(false);
-
-  const supported = useSyncExternalStore(
-    emptySubscribe,
-    supportsHtmlInCanvas,
-    () => false,
-  );
-  const native = supported && !failed;
 
   useEffect(() => {
     const source = sourceRef.current;
@@ -47,12 +33,11 @@ export function Grid({ children, className, style, ...options }: GridProps) {
       { source, content, output },
       initialOptions,
     );
-    if (native && !instanceRef.current) setFailed(true);
     return () => {
       instanceRef.current?.destroy();
       instanceRef.current = null;
     };
-  }, [initialOptions, native]);
+  }, [initialOptions]);
 
   useEffect(() => {
     instanceRef.current?.setOptions(options);
@@ -60,44 +45,18 @@ export function Grid({ children, className, style, ...options }: GridProps) {
 
   return (
     <div className={className} style={{ position: "relative", ...style }}>
-      <canvas
-        ref={sourceRef}
-        // @ts-expect-error experimental html-in-canvas attribute
-        layoutsubtree="true"
-        suppressHydrationWarning
-        style={
-          native
-            ? { position: "absolute", inset: 0, width: "100%", height: "100%" }
-            : { display: "none" }
-        }
+      <canvas ref={sourceRef} style={{ display: "none" }} />
+      <div
+        ref={contentRef}
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          overflow: "auto",
+        }}
       >
-        {native ? (
-          <div
-            ref={contentRef}
-            style={{
-              position: "relative",
-              width: "100%",
-              height: "100%",
-              overflow: "auto",
-            }}
-          >
-            {children}
-          </div>
-        ) : null}
-      </canvas>
-      {!native ? (
-        <div
-          ref={contentRef}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: "100%",
-            overflow: "auto",
-          }}
-        >
-          {children}
-        </div>
-      ) : null}
+        {children}
+      </div>
       <canvas
         ref={outputRef}
         aria-hidden
