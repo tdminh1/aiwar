@@ -3,7 +3,7 @@ import "server-only";
 import { load } from "cheerio";
 
 import { extractArticleText, NotEnoughContentError, readThroughReader } from "@/lib/article-summary";
-import { requestToolOutput } from "@/lib/openrouter";
+import { readTextList, requestToolOutput } from "@/lib/openrouter";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Paper, PaperSummary } from "@/lib/types";
 
@@ -129,9 +129,8 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
     if (typeof value !== "string" || !value.trim()) throw new Error(`OpenRouter did not return "${name}".`);
     return value.trim();
   };
-  const results = Array.isArray(output.results)
-    ? output.results.filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
-    : [];
+  // An abstract may state no results; a full paper always has some.
+  const results = full || output.results?.toString().trim() ? readTextList(output, "results") : [];
 
   return {
     model,
@@ -144,7 +143,12 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
   };
 }
 
+/** Saved before missing results were rejected. */
+const isIncomplete = (summary: Pick<PaperSummary, "basis" | "results">) =>
+  summary.basis === "full" && !summary.results.length;
+
 function needsRetry(summary: PaperSummary) {
+  if (isIncomplete(summary)) return true;
   return summary.basis === "abstract" && Date.now() - new Date(summary.generated_at).getTime() > ABSTRACT_RETRY_MS;
 }
 
@@ -208,9 +212,9 @@ export async function summarizeNewPapers() {
   if (papers.error) throw papers.error;
   const ids = (papers.data ?? []).map((paper) => paper.id as string);
 
-  const saved = await supabase.from("paper_summaries").select("paper_id").in("paper_id", ids);
+  const saved = await supabase.from("paper_summaries").select("paper_id, basis, results").in("paper_id", ids);
   if (saved.error) throw saved.error;
-  const done = new Set((saved.data ?? []).map((row) => row.paper_id as string));
+  const done = new Set((saved.data ?? []).filter((row) => !isIncomplete(row)).map((row) => row.paper_id as string));
   const pending = ids.filter((id) => !done.has(id)).slice(0, AUTO_SUMMARY_LIMIT);
 
   const results = await Promise.allSettled(

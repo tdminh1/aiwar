@@ -66,3 +66,29 @@ export async function requestToolOutput(request: ToolRequest) {
   const output = JSON.parse(call?.function?.arguments || "{}") as Record<string, unknown>;
   return { output, model: payload.model || model };
 }
+
+/**
+ * Reads a list field from tool output. The model sometimes sends the list as
+ * one string (JSON, tagged items, or lines) instead of an array. Throws when
+ * nothing usable is left, so an incomplete answer is never saved.
+ */
+export function readTextList(output: Record<string, unknown>, name: string) {
+  let value = output[name];
+  if (typeof value === "string") {
+    const text = value.trim();
+    try {
+      value = JSON.parse(text);
+    } catch {
+      value = text.split(/\n|<\/?[a-z_]+>/i).map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, ""));
+    }
+  }
+
+  const items = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+    : [];
+  if (!items.length) {
+    const received = JSON.stringify(output[name])?.slice(0, 200) ?? "nothing";
+    throw new Error(`OpenRouter did not return "${name}" (received ${received}).`);
+  }
+  return items;
+}

@@ -2,7 +2,7 @@ import "server-only";
 
 import { load } from "cheerio";
 
-import { requestToolOutput } from "@/lib/openrouter";
+import { readTextList, requestToolOutput } from "@/lib/openrouter";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Article, ArticleSummary } from "@/lib/types";
 
@@ -142,13 +142,17 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
     throw new Error("OpenRouter did not return a summary.");
   }
 
-  const keyPoints = Array.isArray(output.key_points)
-    ? output.key_points.filter((point): point is string => typeof point === "string" && Boolean(point.trim()))
-    : [];
+  // Excerpts are too short for key points.
+  const keyPoints = basis === "full" ? readTextList(output, "key_points") : [];
   return { summary: output.summary.trim(), key_points: keyPoints.slice(0, 5), model };
 }
 
+/** Saved before missing key points were rejected. */
+const isIncomplete = (summary: Pick<ArticleSummary, "basis" | "key_points">) =>
+  summary.basis === "full" && !summary.key_points.length;
+
 function needsRetry(summary: ArticleSummary) {
+  if (isIncomplete(summary)) return true;
   return summary.basis === "excerpt" && Date.now() - new Date(summary.generated_at).getTime() > EXCERPT_RETRY_MS;
 }
 
@@ -220,10 +224,10 @@ export async function summarizeNewArticles() {
   const ids = (articles ?? []).map((article) => article.id as string);
   if (!ids.length) return { created: 0, failed: 0 };
 
-  const saved = await supabase.from("article_summaries").select("article_id").in("article_id", ids);
+  const saved = await supabase.from("article_summaries").select("article_id, basis, key_points").in("article_id", ids);
   if (saved.error) throw saved.error;
 
-  const done = new Set((saved.data ?? []).map((row) => row.article_id as string));
+  const done = new Set((saved.data ?? []).filter((row) => !isIncomplete(row)).map((row) => row.article_id as string));
   const pending = ids.filter((id) => !done.has(id)).slice(0, AUTO_SUMMARY_LIMIT);
   const results = await Promise.allSettled(pending.map((id) => getOrCreateArticleSummary(id)));
 
