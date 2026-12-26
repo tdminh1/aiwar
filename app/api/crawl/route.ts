@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { summarizeNewArticles } from "@/lib/article-summary";
 import { runCrawler } from "@/lib/crawler";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,15 @@ export async function GET(request: Request) {
 
   try {
     const summary = await runCrawler();
+    // Runs once the response is sent, so the external scheduler never waits on
+    // the model and a summary failure cannot fail the crawl.
+    after(async () => {
+      try {
+        console.log("Automatic summaries:", await summarizeNewArticles());
+      } catch (error) {
+        console.error("Automatic summaries failed:", error);
+      }
+    });
     return NextResponse.json({ ok: true, summary });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

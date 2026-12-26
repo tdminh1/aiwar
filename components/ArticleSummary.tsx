@@ -6,6 +6,48 @@ import type { ArticleSummary as ArticleSummaryData } from "@/lib/types";
 
 type Status = "loading" | "ready" | "unavailable" | "error";
 
+// The server reads the post first (a second or two), then the model writes.
+const WRITING_AFTER_MS = 2_500;
+const SLOW_AFTER_MS = 25_000;
+
+function SummaryLoading() {
+  const [label, setLabel] = useState("Đang đọc bài gốc");
+
+  useEffect(() => {
+    const writing = setTimeout(() => setLabel("Đang viết tóm tắt tiếng Việt"), WRITING_AFTER_MS);
+    const slow = setTimeout(() => setLabel("Bài này cần thêm chút thời gian"), SLOW_AFTER_MS);
+    return () => {
+      clearTimeout(writing);
+      clearTimeout(slow);
+    };
+  }, []);
+
+  return (
+    <div className="summary-loading">
+      <div className="summary-loading-head">
+        <span className="summary-loading-page" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+        <div>
+          <p className="summary-loading-label" role="status">
+            <span key={label}>{label}</span>
+          </p>
+          <p className="summary-loading-hint">Thường mất dưới một phút. Lần sau mở lại sẽ có ngay.</p>
+        </div>
+      </div>
+      <div className="summary-loading-lines" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+    </div>
+  );
+}
+
 /** Vietnamese summary of an article, generated the first time someone opens it. */
 export function ArticleSummary({ articleId, initial }: { articleId: string; initial: ArticleSummaryData | null }) {
   const [summary, setSummary] = useState(initial);
@@ -44,12 +86,7 @@ export function ArticleSummary({ articleId, initial }: { articleId: string; init
       <h2>Tóm tắt bài viết</h2>
 
       {status === "loading" ? (
-        <div className="article-summary-loading" role="status">
-          <p>Đang tóm tắt bài viết, thường mất dưới một phút…</p>
-          <span />
-          <span />
-          <span />
-        </div>
+        <SummaryLoading />
       ) : null}
 
       {status === "unavailable" ? <p>Chưa đọc được nội dung bài này để tóm tắt. Bạn xem bài gốc ở nút phía trên nhé.</p> : null}
@@ -71,7 +108,7 @@ export function ArticleSummary({ articleId, initial }: { articleId: string; init
       ) : null}
 
       {status === "ready" && summary ? (
-        <div className="article-summary">
+        <div className={initial ? "article-summary" : "article-summary is-new"}>
           <p>{summary.summary}</p>
           {summary.key_points.length ? (
             <>

@@ -109,7 +109,7 @@ The quote wall itself also has an add form — a "+" button next to "AI Voices o
 
 ## Article summaries
 
-Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it through OpenRouter (same `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` as the digest), and stores it in `article_summaries`; later readers get the stored copy. Run `supabase/20261227_article_summaries.sql` once before deploying.
+Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it through OpenRouter (same `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
 
 ## Weekly AI Digest
 

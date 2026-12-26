@@ -2840,29 +2840,137 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--mute);
   font-size: 12px;
 }
-.article-summary-loading,
 .article-summary-error {
   display: grid;
   gap: 14px;
   justify-items: start;
 }
-.article-summary-loading span {
-  width: 100%;
-  height: 14px;
-  border-radius: 4px;
+/* Freshly generated text settles in, one block after another. */
+.article-summary.is-new > *,
+.article-summary.is-new li {
+  animation: summary-reveal 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.article-summary.is-new > :nth-child(2) { animation-delay: 0.12s; }
+.article-summary.is-new > :nth-child(3) { animation-delay: 0.18s; }
+.article-summary.is-new > :nth-child(4) { animation-delay: 0.65s; }
+.article-summary.is-new li:nth-child(1) { animation-delay: 0.2s; }
+.article-summary.is-new li:nth-child(2) { animation-delay: 0.29s; }
+.article-summary.is-new li:nth-child(3) { animation-delay: 0.38s; }
+.article-summary.is-new li:nth-child(4) { animation-delay: 0.47s; }
+.article-summary.is-new li:nth-child(5) { animation-delay: 0.56s; }
+@keyframes summary-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* Waiting state: a page being scanned, then lines being written. */
+.summary-loading {
+  display: grid;
+  gap: 26px;
+  padding: 26px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: linear-gradient(135deg, var(--white), var(--ember-soft) 180%);
+}
+.summary-loading-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.summary-loading-page {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: 5px;
+  width: 42px;
+  height: 52px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: 0 6px 16px rgba(42, 43, 43, 0.08);
+}
+.summary-loading-page i {
+  height: 3px;
+  border-radius: 2px;
   background: var(--rule);
-  animation: article-summary-pulse 1.4s ease-in-out infinite;
 }
-.article-summary-loading span:last-child {
-  width: 62%;
+.summary-loading-page i:last-child {
+  width: 60%;
 }
-@keyframes article-summary-pulse {
-  50% {
-    opacity: 0.45;
+.summary-loading-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-bottom: 2px solid var(--ember);
+  background: linear-gradient(to top, rgba(255, 103, 25, 0.24), transparent 55%);
+  animation: summary-scan 2.2s ease-in-out infinite alternate;
+}
+.story-section .summary-loading-label {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.summary-loading-label span {
+  display: inline-block;
+  animation: summary-reveal 0.45s ease-out;
+}
+.story-section .summary-loading-hint {
+  margin-top: 3px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.summary-loading-lines {
+  display: grid;
+  gap: 13px;
+}
+.summary-loading-lines span {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--rule-2);
+}
+.summary-loading-lines span:nth-child(2) { width: 94%; }
+.summary-loading-lines span:nth-child(3) { width: 98%; }
+.summary-loading-lines span:nth-child(4) { width: 58%; }
+.summary-loading-lines span::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f3d9c8, #ffb48a 75%, var(--ember));
+  transform: translateX(-101%);
+  animation: summary-write 5.6s cubic-bezier(0.45, 0.05, 0.35, 1) infinite;
+}
+.summary-loading-lines span:nth-child(2)::after { animation-delay: 0.7s; }
+.summary-loading-lines span:nth-child(3)::after { animation-delay: 1.4s; }
+.summary-loading-lines span:nth-child(4)::after { animation-delay: 2.1s; }
+@keyframes summary-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@keyframes summary-write {
+  0% { opacity: 1; transform: translateX(-101%); }
+  22%, 55% { opacity: 1; transform: translateX(0); }
+  72%, 100% { opacity: 0; transform: translateX(0); }
+}
+@media (max-width: 560px) {
+  .summary-loading {
+    padding: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .article-summary-loading span {
+  .article-summary.is-new > *,
+  .article-summary.is-new li,
+  .summary-loading-label span,
+  .summary-loading-page::after,
+  .summary-loading-lines span::after {
     animation: none;
   }
 }

@@ -19,6 +19,11 @@ const MAX_ARTICLE_CHARS = 24_000;
 // An excerpt-only summary means the page could not be read; try again later.
 const EXCERPT_RETRY_MS = 24 * 60 * 60 * 1000;
 
+// Limits for the automatic pass after each crawl. Older articles are summarized
+// when someone opens them.
+const AUTO_SUMMARY_LIMIT = 4;
+const AUTO_SUMMARY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 const SUMMARY_COLUMNS = "summary, key_points, basis, generated_at";
 
 type SummaryArticle = Pick<Article, "id" | "title" | "excerpt" | "url" | "source_domain" | "published_at">;
@@ -115,6 +120,8 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
             "Write in natural, fluent Vietnamese with a neutral, editorial tone. No marketing language, no exclamation points.",
             "Use only facts stated in the given text. Never add numbers, dates, names, or claims that are not there.",
             "Attribute claims a company makes about itself to that company.",
+            "Never make a claim stronger than the text does: keep its uncertainty, do not infer intent, and when a later finding revises an earlier one, report the later one.",
+            "Write for a curious reader who is not a specialist: prefer plain words, briefly explain a technical term if it is essential, and leave out internal tool names and long lists of figures.",
             "Summarize in your own words instead of translating passages.",
             "Keep company, product, model, and people names, plus common AI terms (agent, benchmark, alignment, token), in their original form.",
             "Use Vietnamese number formatting (100.000; 1,5 tỷ USD), but never alter version numbers such as GPT-5.6.",
@@ -145,7 +152,7 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
                   type: "string",
                   description:
                     basis === "full"
-                      ? "Vietnamese summary in 3-5 sentences: what happened, why it matters, and any important limits or caveats."
+                      ? "Vietnamese summary in 3-4 short sentences, at most 100 words in total: what happened, why it matters, and any important limits or caveats."
                       : "Vietnamese summary in 1-2 sentences. Only a short excerpt is available, so do not go beyond it.",
                 },
                 key_points: {
@@ -153,7 +160,7 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
                   items: { type: "string" },
                   description:
                     basis === "full"
-                      ? "3-5 short Vietnamese bullet points with the most concrete details, not repeating the summary."
+                      ? "3-5 Vietnamese bullet points with the most useful concrete details, not repeating the summary. One fact per bullet, one sentence, at most 25 words."
                       : "Empty array.",
                 },
               },
@@ -238,4 +245,37 @@ export async function getOrCreateArticleSummary(articleId: string): Promise<Arti
   if (error) console.error("Could not save article summary:", error.message);
 
   return result;
+}
+
+/**
+ * Summarizes the newest articles that have no summary yet, so readers rarely
+ * wait. Runs after each crawl; anything left over is picked up by the next one.
+ */
+export async function summarizeNewArticles() {
+  const supabase = createSupabaseServerClient();
+  const { data: articles, error } = await supabase
+    .from("articles")
+    .select("id")
+    .gte("published_at", new Date(Date.now() - AUTO_SUMMARY_WINDOW_MS).toISOString())
+    .order("published_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+
+  const ids = (articles ?? []).map((article) => article.id as string);
+  if (!ids.length) return { created: 0, failed: 0 };
+
+  const saved = await supabase.from("article_summaries").select("article_id").in("article_id", ids);
+  if (saved.error) throw saved.error;
+
+  const done = new Set((saved.data ?? []).map((row) => row.article_id as string));
+  const pending = ids.filter((id) => !done.has(id)).slice(0, AUTO_SUMMARY_LIMIT);
+  const results = await Promise.allSettled(pending.map((id) => getOrCreateArticleSummary(id)));
+
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(`Automatic summary failed for article ${pending[index]}:`, result.reason);
+    }
+  });
+  const failed = results.filter((result) => result.status === "rejected").length;
+  return { created: results.length - failed, failed };
 }
