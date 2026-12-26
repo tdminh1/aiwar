@@ -2824,6 +2824,48 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 12px;
   font-style: italic;
 }
+.article-summary {
+  display: grid;
+  gap: 18px;
+}
+.article-summary h3 {
+  margin: 6px 0 -6px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+.article-summary .story-list {
+  list-style: disc;
+}
+.story-section .digest-disclaimer {
+  color: var(--mute);
+  font-size: 12px;
+}
+.article-summary-loading,
+.article-summary-error {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.article-summary-loading span {
+  width: 100%;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--rule);
+  animation: article-summary-pulse 1.4s ease-in-out infinite;
+}
+.article-summary-loading span:last-child {
+  width: 62%;
+}
+@keyframes article-summary-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .article-summary-loading span {
+    animation: none;
+  }
+}
 .digest-error-dek {
   color: var(--ember);
 }

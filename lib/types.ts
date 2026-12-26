@@ -38,6 +38,15 @@ export type Article = {
   view_count?: number;
 };
 
+/** Vietnamese summary shown on the article page (lib/article-summary.ts). */
+export type ArticleSummary = {
+  summary: string;
+  key_points: string[];
+  /** "excerpt" when the full article could not be read. */
+  basis: "full" | "excerpt";
+  generated_at: string;
+};
+
 export type Topic = {
   id: string;
   name: string;

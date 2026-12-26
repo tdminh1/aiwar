@@ -158,6 +158,17 @@ create table if not exists weekly_digests (
 create index if not exists weekly_digests_week_start_idx on weekly_digests(week_start desc);
 create index if not exists weekly_digests_slug_idx on weekly_digests(slug);
 
+-- One Vietnamese summary per article, generated the first time a signed-in
+-- reader opens it (see lib/article-summary.ts).
+create table if not exists article_summaries (
+  article_id uuid primary key references articles(id) on delete cascade,
+  summary text not null,
+  key_points jsonb not null default '[]'::jsonb,
+  basis text not null check (basis in ('full', 'excerpt')),
+  model text,
+  generated_at timestamptz not null default now()
+);
+
 -- Browser clients authenticate through Supabase Auth, but all application data
 -- is served by protected Next.js routes. Keep direct anon/authenticated access
 -- closed even if the default Supabase grants change.
@@ -171,6 +182,7 @@ alter table reader_quotes enable row level security;
 alter table crawl_runs enable row level security;
 alter table weekly_digests enable row level security;
 alter table x_quotes enable row level security;
+alter table article_summaries enable row level security;
 
 create or replace view most_read_articles as
 select
@@ -183,3 +195,4 @@ order by coalesce(m.view_count, 0) desc, a.published_at desc nulls last;
 alter view most_read_articles set (security_invoker = true);
 revoke all on table most_read_articles from public, anon, authenticated;
 grant select on table most_read_articles to service_role;
+grant select, insert, update, delete on table article_summaries to service_role;

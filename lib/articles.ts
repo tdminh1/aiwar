@@ -50,16 +50,6 @@ export function articleSeoSummary(article: Article) {
   ].join(" ");
 }
 
-export function articleKeyPoints(article: Article) {
-  const points = [
-    article.excerpt ? compactText(article.excerpt, 135) : `${article.title} was added to the AI War frontier lab feed.`,
-    `Source tracked by AI War: ${article.source_domain || article.author || "frontier AI source"}.`,
-    `Category: ${article.category || "AI lab update"}.`,
-  ];
-
-  return points;
-}
-
 export function articleJsonLd(article: Article) {
   return {
     "@context": "https://schema.org",

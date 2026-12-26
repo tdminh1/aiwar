@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
+import { ArticleSummary } from "@/components/ArticleSummary";
 import { SafeImage } from "@/components/SafeImage";
+import { getSavedArticleSummary } from "@/lib/article-summary";
 import {
   articleJsonLd,
-  articleKeyPoints,
   articlePath,
   articleSeoSummary,
   articleUrl,
@@ -70,6 +71,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   if (!data) notFound();
 
   const { article, relatedArticles, topics } = data;
+  const savedSummary = await getSavedArticleSummary(article.id);
   const jsonLd = [
     organizationJsonLd(),
     breadcrumbJsonLd([
@@ -127,19 +129,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </figure>
         ) : null}
 
-        <section className="story-section">
-          <h2>AI War Summary</h2>
-          <p>{articleSeoSummary(article)}</p>
-        </section>
-
-        <section className="story-section">
-          <h2>Key Points</h2>
-          <ul className="story-list">
-            {articleKeyPoints(article).map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
+        <ArticleSummary key={article.id} articleId={article.id} initial={savedSummary} />
 
         {topics.length ? (
           <section className="story-section">
