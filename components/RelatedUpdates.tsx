@@ -8,20 +8,24 @@ type RelatedUpdatesProps = {
   articles: Article[];
   topics: Topic[];
   sources: Pick<Source, "id" | "name" | "logo_path">[];
+  /** In the sheet, X already leads back to the feed and articles swap in place. */
+  inSheet: boolean;
 };
 
 /** Where to go next at the end of an article: topics, then a compact grid of related articles. */
-export function RelatedUpdates({ articles, topics, sources }: RelatedUpdatesProps) {
+export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUpdatesProps) {
   if (!articles.length && !topics.length) return null;
 
   return (
     <section className="story-section" aria-labelledby="related-updates">
       <div className="related-head">
         <h2 id="related-updates">Related updates</h2>
-        <Link href="/feed">
-          All articles
-          <ArrowRight size={14} />
-        </Link>
+        {inSheet ? null : (
+          <Link href="/feed">
+            All articles
+            <ArrowRight size={14} />
+          </Link>
+        )}
       </div>
 
       {topics.length ? (
@@ -44,7 +48,7 @@ export function RelatedUpdates({ articles, topics, sources }: RelatedUpdatesProp
 
             return (
               <li key={article.id}>
-                <Link className="related-card" href={articlePath(article)}>
+                <Link className="related-card" href={articlePath(article)} replace={inSheet}>
                   <span className="related-card-img">
                     {article.thumbnail_url ? (
                       <SafeImage src={article.thumbnail_url} loading="lazy" />

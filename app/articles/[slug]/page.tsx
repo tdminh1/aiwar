@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
-import { ArticleSummary } from "@/components/ArticleSummary";
-import { RelatedUpdates } from "@/components/RelatedUpdates";
-import { SafeImage } from "@/components/SafeImage";
+import { ArticleReader } from "@/components/ArticleReader";
 import { getSavedArticleSummary } from "@/lib/article-summary";
 import {
   articleJsonLd,
@@ -12,7 +8,6 @@ import {
   articleSeoSummary,
   articleUrl,
   getArticlePageData,
-  topicPath,
 } from "@/lib/articles";
 import { breadcrumbJsonLd, compactText, organizationJsonLd, SITE_NAME } from "@/lib/seo";
 
@@ -71,8 +66,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const data = await getArticlePageData(slug);
   if (!data) notFound();
 
-  const { article, relatedArticles, sources, topics } = data;
-  const savedSummary = await getSavedArticleSummary(article.id);
+  const { article } = data;
   const jsonLd = [
     organizationJsonLd(),
     breadcrumbJsonLd([
@@ -84,61 +78,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ];
 
   return (
-    <main className="detail-shell">
+    <main>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href="/feed">AI War feed</Link>
-        <span>/</span>
-        <span>Article</span>
-      </nav>
-
-      <article className="story-page">
-        <header className="story-header">
-          <div className="article-meta detail-meta">
-            <span>{article.source_domain || article.author || "AI source"}</span>
-            <span className="dot-sep">·</span>
-            <time dateTime={article.published_at || article.created_at}>{formatDate(article.published_at || article.created_at)}</time>
-            {article.category ? (
-              <>
-                <span className="dot-sep">·</span>
-                <span className="cat-chip">{article.category}</span>
-              </>
-            ) : null}
-          </div>
-          <h1>{article.title}</h1>
-          <p className="story-dek">{compactText(article.excerpt || articleSeoSummary(article), 260)}</p>
-          <div className="story-actions">
-            <a className="btn primary-btn" href={article.url} target="_blank" rel="noopener noreferrer">
-              Read original
-              <ExternalLink size={14} />
-            </a>
-            {topics[0] ? (
-              <Link className="btn" href={topicPath(topics[0])}>
-                View topic
-              </Link>
-            ) : null}
-          </div>
-        </header>
-
-        {article.thumbnail_url ? (
-          <figure className="story-media">
-            <SafeImage src={article.thumbnail_url} />
-          </figure>
-        ) : null}
-
-        <ArticleSummary key={article.id} articleId={article.id} initial={savedSummary} />
-
-        <RelatedUpdates articles={relatedArticles} topics={topics} sources={sources} />
-      </article>
+      <ArticleReader data={data} savedSummary={await getSavedArticleSummary(article.id)} />
     </main>
   );
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(new Date(value));
 }
