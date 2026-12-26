@@ -3,7 +3,7 @@ import { LandingPage } from "@/components/LandingPage";
 import { absoluteUrl, organizationJsonLd, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Frontier AI intelligence, without the noise",
+  title: "AI War – Frontier AI intelligence, without the noise",
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
 };

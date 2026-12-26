@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Weekly AI Digest",
   description: "AI-generated weekly recaps of what OpenAI, Anthropic, and Google DeepMind published, grouped by category.",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/digest" },
 };
 
 export default async function DigestListPage() {
@@ -18,7 +18,7 @@ export default async function DigestListPage() {
   return (
     <main className="detail-shell">
       <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href="/feed">AI War feed</Link>
+        <Link href="/">AI War</Link>
         <span>/</span>
         <span>Weekly Digest</span>
       </nav>
@@ -48,7 +48,9 @@ export default async function DigestListPage() {
                   <strong>{formatDigestWeekRange(digest.week_start, digest.week_end)}</strong>
                   {digest.status !== "success" ? <span className="digest-status-flag">{digest.status}</span> : null}
                 </div>
-                <p>{digest.overall_summary || "This digest is still being generated."}</p>
+                <p lang={digest.overall_summary ? "vi" : undefined}>
+                  {digest.overall_summary || "This digest is still being generated."}
+                </p>
                 <span className="digest-list-item-meta">{digest.articles_considered} articles tracked</span>
               </Link>
             ))}

@@ -40,7 +40,8 @@ Secrets are only read on the server. The client does not receive the Supabase se
 - `/` is the public landing page.
 - `/login` handles email/password sign-in, account creation, confirmation resend, and password recovery.
 - `/reset-password` lets a verified recovery session choose a new password.
-- `/feed`, `/articles/*`, `/topics/*`, and `/digest*` require a valid Supabase Auth session.
+- `/digest` and `/digest/*` are public and listed in the sitemap.
+- `/feed`, `/articles/*`, and `/topics/*` require a valid Supabase Auth session.
 - Client-fetched API routes (`/api/articles`, `/api/digests*`) also return `401` without a valid session.
 
 For email confirmation, add these Supabase Auth redirect URLs:

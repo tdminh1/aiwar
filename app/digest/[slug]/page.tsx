@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getWeeklyDigestPageData } from "@/lib/digest";
 import { formatDigestWeekRange } from "@/lib/digest-format";
-import { articlePath, digestPath, digestUrl } from "@/lib/routing";
+import { digestPath, digestUrl } from "@/lib/routing";
 import { breadcrumbJsonLd, compactText, organizationJsonLd, SITE_NAME } from "@/lib/seo";
 
 type DigestPageProps = {
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: DigestPageProps): Promise<Met
   return {
     title,
     description,
-    robots: { index: false, follow: false },
+    ...(digest.status === "success" ? {} : { robots: { index: false, follow: false } }),
     alternates: { canonical: digestPath(digest) },
     openGraph: {
       type: "website",
@@ -64,7 +64,7 @@ export default async function DigestPage({ params }: DigestPageProps) {
       />
 
       <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href="/feed">AI War feed</Link>
+        <Link href="/">AI War</Link>
         <span>/</span>
         <Link href="/digest">Weekly Digest</Link>
       </nav>
@@ -79,11 +79,10 @@ export default async function DigestPage({ params }: DigestPageProps) {
           <h1>{formatDigestWeekRange(digest.week_start, digest.week_end)}</h1>
           {digest.status === "failed" ? (
             <p className="story-dek digest-error-dek">
-              This week&apos;s digest failed to generate{digest.error_message ? `: ${digest.error_message}` : "."} A
-              new attempt will run on the next scheduled generation.
+              This week&apos;s digest is not available yet.
             </p>
           ) : (
-            <p className="story-dek">{digest.overall_summary}</p>
+            <p className="story-dek" lang="vi">{digest.overall_summary}</p>
           )}
           <p className="digest-disclaimer">
             AI-generated from articles AI War actually tracked this week. Verify any claim against the linked source
@@ -106,13 +105,14 @@ export default async function DigestPage({ params }: DigestPageProps) {
         {categories.map((category) => (
           <section key={category.category} className="story-section">
             <h2>{category.label}</h2>
-            <p>{category.summary}</p>
+            <p lang="vi">{category.summary}</p>
             <div className="related-list">
               {category.articles.map((article) => (
-                <Link key={article.id} className="related-item" href={articlePath(article)}>
+                // Public page: link to the original post, since /articles/* needs an account.
+                <a key={article.id} className="related-item" href={article.url} target="_blank" rel="noopener noreferrer">
                   <span>{article.source_domain || article.author || "AI source"}</span>
                   <strong>{article.title}</strong>
-                </Link>
+                </a>
               ))}
             </div>
           </section>
