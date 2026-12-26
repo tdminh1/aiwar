@@ -30,7 +30,6 @@ export function FeedTopbar({ email }: { email: string }) {
     <header className="feed-topbar">
       <Link href="/feed"><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
       <div>
-        <span><i /> Intelligence feed</span>
         <small>{signOutError || email}</small>
         <button onClick={signOut} disabled={isSigningOut}>
           <LogOut size={13} /> {isSigningOut ? "Signing out" : "Sign out"}

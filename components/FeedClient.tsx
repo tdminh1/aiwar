@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowDownNarrowWide,
   Check,
   ChevronDown,
   ExternalLink,
@@ -711,41 +710,44 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
         </aside>
 
         <main className="feed-col">
-        <div className="brand-row feed-brand-row">
-          <span>
-            <strong>Intelligence feed</strong>
-            <small>One feed for every frontier lab.</small>
-          </span>
-          <span className="brand-tag">Live</span>
-        </div>
-        <h1 className="sr-only">AI War - live frontier AI lab news, research, safety, and product updates</h1>
-
-        <div className="mobile-bar">
-          <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)}>
-            <SlidersHorizontal size={14} />
-            Filters
-            {activeFilterPills.length > 0 ? (
-              <span
-                style={{
-                  background: "var(--ember)",
-                  color: "white",
-                  borderRadius: "50%",
-                  width: 18,
-                  height: 18,
-                  fontSize: 10,
-                  display: "grid",
-                  placeItems: "center",
-                }}
+        <header className="feed-head">
+          <div className="feed-head-title">
+            <h1>{selectedCategory && filters.category !== "all" ? selectedCategory.name : "Intelligence feed"}</h1>
+            <p>
+              {activeFilterPills.length > 0
+                ? `${filtered.length} of ${articles.length} loaded articles`
+                : `${articles.length} of ${articlesTotal} articles`}
+              <span aria-hidden="true"> · </span>
+              Updated {timeAgo(initialData.lastCrawledAt || filtered[0]?.published_at || null, initialNow)}
+            </p>
+          </div>
+          <div className="feed-tools">
+            <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)}>
+              <SlidersHorizontal size={14} />
+              Filters
+              {activeFilterPills.length > 0 ? <span className="filter-count">{activeFilterPills.length}</span> : null}
+            </button>
+            <DigestPanel />
+            <div className="view-toggle">
+              <button
+                className={view === "list" ? "active" : ""}
+                onClick={() => setView("list")}
+                aria-label="List view"
+                aria-pressed={view === "list"}
               >
-                {activeFilterPills.length}
-              </span>
-            ) : null}
-          </button>
-          <span style={{ fontSize: 12, color: "var(--mute)", display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <ArrowDownNarrowWide size={12} />
-            Newest first
-          </span>
-        </div>
+                <Rows3 size={14} />
+              </button>
+              <button
+                className={view === "grid" ? "active" : ""}
+                onClick={() => setView("grid")}
+                aria-label="Grid view"
+                aria-pressed={view === "grid"}
+              >
+                <LayoutGrid size={14} />
+              </button>
+            </div>
+          </div>
+        </header>
 
         {!initialData.isConfigured ? (
           <div className="empty">
@@ -754,38 +756,6 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
             <p>Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, run the SQL migration, then seed articles.</p>
           </div>
         ) : null}
-
-        <div className="feed-meta-row">
-          <div className="feed-meta">
-            <span className="strong">{filtered.length}</span> articles
-            {filters.category === "all" && !filters.search && filters.datePreset === "all" ? (
-              <span className="loaded-count">loaded of {articlesTotal}</span>
-            ) : null}
-            {filters.category !== "all" && selectedCategory ? (
-              <span>
-                {" "}
-                in <span className="strong">{selectedCategory.name}</span>
-              </span>
-            ) : null}
-            <span className="dot-sep">·</span>
-            <span>updated {timeAgo(initialData.lastCrawledAt || filtered[0]?.published_at || null, initialNow)}</span>
-          </div>
-          <div className="feed-tools">
-            <DigestPanel />
-            <span className="sort-status">
-              <ArrowDownNarrowWide size={12} />
-              Newest first
-            </span>
-            <div className="view-toggle">
-              <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="List view">
-                <Rows3 size={14} />
-              </button>
-              <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view">
-                <LayoutGrid size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
 
         {activeFilterPills.length > 0 ? (
           <div className="active-filters">
@@ -827,7 +797,6 @@ export function FeedClient({ initialData, isAdmin }: { initialData: FeedData; is
                   <section key={group.key} className={`week-section ${collapsed ? "collapsed" : ""}`}>
                     <button className="week-toggle" onClick={() => toggleWeek(group.key)} aria-expanded={!collapsed}>
                       <span className="label">{group.label}</span>
-                      <span className="line" />
                       <span className="count">{group.articles.length}</span>
                       <ChevronDown size={14} className="chev" />
                     </button>
