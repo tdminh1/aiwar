@@ -109,7 +109,7 @@ The quote wall itself also has an add form — a "+" button next to "AI Voices o
 
 ## Article summaries
 
-Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it through OpenRouter (same `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
+Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it with Claude (same `ANTHROPIC_API_KEY` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
 
 ## Read articles
 
@@ -125,7 +125,7 @@ An article counts as read once it has been open for three seconds. The feed mark
 
 `/api/digest/generate` summarizes everything crawled in the most recently completed ISO week (Mon-Sun, UTC) into one `weekly_digests` row, grouped by category. It is grounded strictly in that week's crawled articles — see [`docs/weekly-ai-digest-plan.md`](./docs/weekly-ai-digest-plan.md) for the full feature scope.
 
-Set `OPENROUTER_API_KEY` alongside `CRON_SECRET`. Summaries are generated through [OpenRouter](https://openrouter.ai/docs)'s OpenAI-compatible API rather than a provider SDK directly, so any tool-calling-capable model slug from OpenRouter's catalog works — set `OPENROUTER_MODEL` to override the default (`anthropic/claude-sonnet-5`). The route uses the same bearer-token contract as `/api/crawl`:
+Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated with Claude Sonnet 5 through the Anthropic SDK (see [`lib/claude.ts`](./lib/claude.ts)). The route uses the same bearer-token contract as `/api/crawl`:
 
 ```bash
 curl -X POST "https://your-deployment/api/digest/generate" \

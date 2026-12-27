@@ -17,6 +17,8 @@ Once a week, AI War automatically reads everything the three tracked labs publis
 ## 3. In scope (V1)
 
 - **Schema**: new `weekly_digests` table, one row per ISO week, holding the overall summary, a per-category summary (JSON), per-source article counts, and generation status/metadata.
+> Update, December 2026: the digest now calls Claude through the Anthropic SDK (`lib/claude.ts`, `ANTHROPIC_API_KEY`) instead of OpenRouter. The OpenRouter notes below describe the original plan.
+
 - **Pipeline** (`lib/digest.ts`): for a given week window, pull all `articles` with `published_at` in range, group by `category` (per `lib/categories.ts`), then by `source_id`. Make one structured LLM call per digest via OpenRouter's OpenAI-compatible API (not per category — cheaper, more consistent; default model `anthropic/claude-sonnet-5`, overridable via `OPENROUTER_MODEL`) that returns:
   - a 3–6 sentence overall "this week across OpenAI, Anthropic, and Google DeepMind" summary;
   - one paragraph per category that actually had articles that week;

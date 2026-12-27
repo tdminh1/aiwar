@@ -4,7 +4,7 @@ import { load } from "cheerio";
 import { cache } from "react";
 
 import { extractArticleText, NotEnoughContentError, readThroughReader } from "@/lib/article-summary";
-import { readTextList, requestToolOutput, RetryableModelError } from "@/lib/openrouter";
+import { readTextList, requestToolOutput, RetryableModelError } from "@/lib/claude";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Paper, PaperSummary } from "@/lib/types";
 
@@ -96,7 +96,6 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
   const field = (description: string) => ({ type: "string", description });
 
   const { output, model, ending } = await requestToolOutput({
-    title: "AI War Paper Summary",
     toolName: TOOL_NAME,
     toolDescription: "Emit the Vietnamese reading guide for the paper.",
     maxTokens: 4000,
@@ -146,7 +145,7 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
   const read = (name: string) => {
     const value = output[name];
     if (typeof value !== "string" || !value.trim()) {
-      throw new RetryableModelError(`OpenRouter did not return "${name}" (${ending}).`);
+      throw new RetryableModelError(`Claude did not return "${name}" (${ending}).`);
     }
     return value.trim();
   };
@@ -184,7 +183,6 @@ export async function shortenSummary(content: SummaryContent, timeoutMs: number)
   if (!names.length) return null;
 
   const { output } = await requestToolOutput({
-    title: "AI War Paper Summary (shorten)",
     toolName: SHORTEN_TOOL_NAME,
     toolDescription: "Emit the shortened Vietnamese fields.",
     maxTokens: 1500,

@@ -2,7 +2,7 @@ import "server-only";
 
 import { load } from "cheerio";
 
-import { readTextList, requestToolOutput } from "@/lib/openrouter";
+import { readTextList, requestToolOutput } from "@/lib/claude";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Article, ArticleSummary } from "@/lib/types";
 
@@ -96,7 +96,6 @@ async function readArticle(article: SummaryArticle): Promise<{ text: string; bas
 
 async function summarize(article: SummaryArticle, text: string, basis: ArticleSummary["basis"]) {
   const { output, model } = await requestToolOutput({
-    title: "AI War Article Summary",
     toolName: TOOL_NAME,
     toolDescription: "Emit the Vietnamese article summary.",
     maxTokens: 2000,
@@ -139,7 +138,7 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
     },
   });
   if (typeof output.summary !== "string" || !output.summary.trim()) {
-    throw new Error("OpenRouter did not return a summary.");
+    throw new Error("Claude did not return a summary.");
   }
 
   // Excerpts are too short for key points.

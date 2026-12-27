@@ -1,4 +1,4 @@
-// Pure date formatting, no Supabase/OpenRouter access — deliberately free of
+// Pure date formatting, no Supabase/Claude API access — deliberately free of
 // "server-only" so it can be imported from both server pages
 // (app/digest/**) and client components (components/DigestPanel.tsx).
 
