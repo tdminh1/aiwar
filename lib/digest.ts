@@ -427,8 +427,18 @@ export async function getWeeklyDigestList(limit = 52) {
     .order("week_start", { ascending: false })
     .limit(limit);
 
-  if (error) return [];
+  // Public pages are cached: failing keeps the last good copy instead of saving an empty one.
+  if (error) throw error;
   return (data ?? []) as WeeklyDigest[];
+}
+
+/** The finished digests just before and after a week. */
+export async function getDigestNeighbors(weekStart: string) {
+  const digests = (await getWeeklyDigestList()).filter((digest) => digest.status === "success");
+  return {
+    newer: digests.findLast((digest) => digest.week_start > weekStart) ?? null,
+    older: digests.find((digest) => digest.week_start < weekStart) ?? null,
+  };
 }
 
 // Cached per request: the page and its metadata both need it.
@@ -437,7 +447,10 @@ export const getWeeklyDigestPageData = cache(async (slug: string): Promise<Weekl
 
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase.from("weekly_digests").select("*").eq("week_start", slug).maybeSingle();
-  if (error || !data) return null;
+  // 22007 and 22008: the address is not a real date, such as 2026-13-45.
+  if (error?.code === "22007" || error?.code === "22008") return null;
+  if (error) throw error;
+  if (!data) return null;
 
   const digest = data as WeeklyDigest;
   const articleIds = Object.values(digest.category_summaries ?? {}).flatMap((entry) => entry.article_ids);
@@ -451,6 +464,8 @@ export const getWeeklyDigestPageData = cache(async (slug: string): Promise<Weekl
       ? supabase.from("sources").select("id, name, color, logo_path").in("id", sourceIds)
       : Promise.resolve({ data: [] as Source[], error: null }),
   ]);
+  if (articlesResult.error) throw articlesResult.error;
+  if (sourcesResult.error) throw sourcesResult.error;
 
   const articlesById = new Map(((articlesResult.data ?? []) as Article[]).map((article) => [article.id, article]));
   const sourceById = new Map(

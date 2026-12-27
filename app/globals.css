@@ -3633,7 +3633,7 @@ button { font-family: inherit; cursor: pointer; }
   padding: 20px 0;
   border-bottom: 1px solid var(--rule-2);
 }
-.digest-list-item:hover strong {
+.digest-list-item:hover h2 {
   color: var(--ember);
 }
 .digest-list-item-head {
@@ -3641,22 +3641,11 @@ button { font-family: inherit; cursor: pointer; }
   align-items: center;
   gap: 10px;
 }
-.digest-list-item-head strong {
+.digest-list-item-head h2 {
+  margin: 0;
   font-family: var(--font-sans);
   font-size: 18px;
-}
-.digest-status-flag {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: var(--r-pill);
-  background: var(--ember-soft);
-  color: var(--ember);
-  font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .digest-list-item p {
   margin: 0;
@@ -3665,6 +3654,17 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 15px;
   line-height: 1.5;
 }
+.digest-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.digest-pager a { display: grid; gap: 2px; }
+.digest-pager .is-newer { margin-left: auto; text-align: right; }
+.digest-pager span { color: var(--mute); font-size: 13px; }
+.digest-pager a:hover strong { color: var(--ember-hover); }
 .digest-list-item-meta {
   color: var(--mute);
   font-size: 12px;

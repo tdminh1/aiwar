@@ -12,8 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     {
       url: absoluteUrl("/"),
-      lastModified: new Date(),
-      changeFrequency: "hourly",
+      changeFrequency: "monthly",
       priority: 1,
     },
     {
