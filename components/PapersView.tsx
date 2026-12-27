@@ -3,7 +3,7 @@ import { PapersClient } from "@/components/PapersClient";
 import { getReadArticleIds } from "@/lib/article-reads";
 import { type Locale, localePath, translator } from "@/lib/i18n";
 import { getPapers } from "@/lib/papers";
-import { absoluteUrl, DEFAULT_OG_IMAGE, pageAlternates, SITE_NAME } from "@/lib/seo";
+import { absoluteUrl, pageAlternates, SITE_NAME } from "@/lib/seo";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 
 export function papersMetadata(locale: Locale): Metadata {
@@ -25,9 +25,8 @@ export function papersMetadata(locale: Locale): Metadata {
       locale: t("vi_VN", "en_US"),
       title,
       description,
-      images: [absoluteUrl(localePath(DEFAULT_OG_IMAGE, locale))],
     },
-    twitter: { card: "summary_large_image", title, description, images: [absoluteUrl(localePath(DEFAULT_OG_IMAGE, locale))] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

@@ -191,16 +191,25 @@ function model(random: Random) {
 
 const DRAWINGS: Record<PaperTopic, (random: Random) => ReactNode> = { team, memory, improve, safety, harness, training, model };
 
-/** Decorative cover for a paper: the subject picks the drawing, the paper itself varies it. */
-export function PaperArt({ paper }: { paper: Pick<Paper, "id" | "title"> }) {
+type PaperArtProps = { paper: Pick<Paper, "id" | "title"> };
+
+/** The drawing alone: the subject picks it, the paper itself varies it. Colours come from the .art-* classes. */
+export function PaperArtDrawing({ paper }: PaperArtProps) {
   const topic = paperTopic(paper);
   // Code reads from the left edge, so a tight crop must keep it.
   const crop = topic === "harness" ? "xMinYMid slice" : "xMidYMid slice";
   return (
-    <div className={`paper-art art-${topic}`} aria-hidden="true">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={crop}>
-        {DRAWINGS[topic](seededRandom(paper.id))}
-      </svg>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={crop}>
+      {DRAWINGS[topic](seededRandom(paper.id))}
+    </svg>
+  );
+}
+
+/** Decorative cover for a paper. */
+export function PaperArt({ paper }: PaperArtProps) {
+  return (
+    <div className={`paper-art art-${paperTopic(paper)}`} aria-hidden="true">
+      <PaperArtDrawing paper={paper} />
     </div>
   );
 }

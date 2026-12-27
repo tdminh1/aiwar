@@ -138,6 +138,10 @@ Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated wit
 
 Each digest is shown as a newspaper front page on `/digest`. Its headline (in both languages) and lead article are written with the digest and stored in `weekly_digests.cover`; the nameplate takes the colour of the lab in the headline. Run `supabase/20261227_digest_covers.sql` once **before** deploying: without the column, new digests cannot be saved.
 
+## Share images
+
+The pictures chat apps show for a link are drawn in `components/og` from the latest issue and papers, and served by the `opengraph-image.tsx` files. Chat apps keep their own copy: to refresh one on Telegram, send the link to [@WebpageBot](https://t.me/WebpageBot).
+
 ```bash
 curl -X POST "https://your-deployment/api/digest/generate" \
   -H "Authorization: Bearer $CRON_SECRET"
