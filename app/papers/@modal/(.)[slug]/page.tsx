@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { PaperReader } from "@/components/PaperReader";
 import { isArticleRead } from "@/lib/article-reads";
 import { getSavedPaperSummary } from "@/lib/paper-summary";
-import { getPaper } from "@/lib/papers";
+import { getNextPaper, getPaper } from "@/lib/papers";
 import { paperIdFromSlug } from "@/lib/routing";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 
@@ -13,12 +13,13 @@ export default async function PaperSheetPage({ params }: { params: Promise<{ slu
   if (!id) notFound();
 
   const user = await getAuthenticatedUser();
-  const [paper, savedSummary, isRead] = await Promise.all([
+  const [paper, savedSummary, isRead, next] = await Promise.all([
     getPaper(id),
     getSavedPaperSummary(id),
     isArticleRead(user?.id, id, "papers"),
+    getNextPaper(id),
   ]);
   if (!paper) notFound();
 
-  return <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} />;
+  return <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} next={next} />;
 }

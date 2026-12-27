@@ -1,7 +1,15 @@
 "use client";
 
 import { GeneratedSummary } from "@/components/GeneratedSummary";
+import type { ReactNode } from "react";
 import type { PaperSummary as PaperSummaryData } from "@/lib/types";
+
+// Shares, ratios, and multiples ("86,6%", "10/12", "5,6 lần"), but not versions or names.
+const FIGURE = /(\d+(?:[.,]\d+)*(?:\s?[-–]\s?\d+(?:[.,]\d+)*)?\s?(?:%|×|lần(?!\p{L}))|(?<![\d/])\d+\/\d+(?![\d/]))/gu;
+
+/** Makes the measurements in a result easy to spot. */
+const withFigures = (text: string): ReactNode[] =>
+  text.split(FIGURE).map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part));
 
 /** Vietnamese reading guide for a paper, generated the first time someone opens it. */
 export function PaperSummary({ paperId, initial }: { paperId: string; initial: PaperSummaryData | null }) {
@@ -24,22 +32,22 @@ export function PaperSummary({ paperId, initial }: { paperId: string; initial: P
             <p>{summary.approach}</p>
           </div>
           {summary.results.length ? (
-            <div>
+            <div className="paper-results">
               <h3>Kết quả chính</h3>
-              <ul className="story-list">
+              <ul>
                 {summary.results.map((result) => (
-                  <li key={result}>{result}</li>
+                  <li key={result}>{withFigures(result)}</li>
                 ))}
               </ul>
             </div>
           ) : null}
           <div>
-            <h3>Hạn chế</h3>
-            <p>{summary.limitations}</p>
-          </div>
-          <div>
             <h3>Vì sao đáng quan tâm</h3>
             <p>{summary.significance}</p>
+          </div>
+          <div>
+            <h3>Hạn chế</h3>
+            <p>{summary.limitations}</p>
           </div>
           <p className="digest-disclaimer">
             {summary.basis === "abstract"

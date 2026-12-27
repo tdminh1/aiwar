@@ -158,7 +158,12 @@ export type Paper = {
 export type PaperListItem = Paper & {
   /** One-line Vietnamese takeaway, once the paper has been summarized. */
   headline: string | null;
+  /** The problem it addresses, from the same summary. */
+  problem: string | null;
 };
+
+/** The paper offered at the end of another one. */
+export type NextPaper = Pick<Paper, "id" | "title" | "rank"> & { headline: string | null };
 
 /** Vietnamese reading guide shown on the paper page (lib/paper-summary.ts). */
 export type PaperSummary = {

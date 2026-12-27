@@ -1,15 +1,15 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FeedTopbar } from "@/components/FeedTopbar";
+import { PaperArt } from "@/components/PaperArt";
 import { useReadChanges } from "@/components/read-state";
 import { DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
+import { PAPER_TOPIC_NAMES, paperTopic } from "@/lib/paper-topic";
 import { paperPath } from "@/lib/routing";
 import type { PaperListItem } from "@/lib/types";
-
-const AUTHORS_SHOWN = 3;
 
 type PapersClientProps = {
   papers: PaperListItem[];
@@ -22,16 +22,18 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
   const readChanges = useReadChanges();
   const initiallyRead = useMemo(() => new Set(initialReadIds), [initialReadIds]);
   const isRead = (id: string) => readChanges.get(id) ?? initiallyRead.has(id);
-  const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
   // As in the feed, a paper read while "Unread" is on stays in place.
   const [readWhenFiltered, setReadWhenFiltered] = useState<ReadonlySet<string> | null>(null);
   const unreadOnly = readWhenFiltered !== null;
 
-  const shown = papers.filter((paper) => !(readWhenFiltered?.has(paper.id) && isRead(paper.id)));
-  const weeks = [...new Set(shown.map((paper) => paper.week_start))].map((start) =>
-    shown.filter((paper) => paper.week_start === start),
-  );
-  const unreadCount = papers.filter((paper) => !isRead(paper.id)).length;
+  const weeks = [...new Set(papers.map((paper) => paper.week_start))].map((start) => {
+    const all = papers.filter((paper) => paper.week_start === start);
+    return { start, all, read: all.filter((paper) => isRead(paper.id)).length };
+  });
+  const [openWeek, setOpenWeek] = useState(weeks[0]?.start);
+  const week = weeks.find((item) => item.start === openWeek) ?? weeks[0];
+  const shown = week?.all.filter((paper) => !(readWhenFiltered?.has(paper.id) && isRead(paper.id))) ?? [];
+  const nextUnread = weeks.find((item) => item.read < item.all.length);
 
   return (
     <>
@@ -45,7 +47,6 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
               <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
                 DAIR.AI
               </a>
-              {papers.length ? ` · ${unreadCount} unread` : ""}
             </p>
           </div>
           <div className="feed-tools">
@@ -64,43 +65,51 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
           </div>
         </header>
 
+        {weeks.length ? (
+          <nav className="paper-weeks" aria-label="Weeks">
+            {weeks.map((item) => (
+              <button
+                key={item.start}
+                type="button"
+                onClick={() => setOpenWeek(item.start)}
+                aria-current={item === week ? "true" : undefined}
+              >
+                <span>{formatWeek(item.all[0])}</span>
+                <small>
+                  {item.read}/{item.all.length} read
+                </small>
+                <i style={{ transform: `scaleX(${item.read / item.all.length})` }} aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        ) : null}
+
         {failed ? (
           <div className="empty">
             <h3>Could not load papers</h3>
             <p>Please reload the page in a moment.</p>
           </div>
-        ) : !papers.length ? (
+        ) : !week ? (
           <div className="empty">
             <h3>No papers yet</h3>
             <p>They will appear after the next scheduled crawl.</p>
           </div>
         ) : !shown.length ? (
           <div className="empty">
-            <h3>No unread papers</h3>
-            <p>You have read every paper from the last weeks.</p>
+            <h3>You have read all papers of this week</h3>
+            {nextUnread ? (
+              <button type="button" className="btn" onClick={() => setOpenWeek(nextUnread.start)}>
+                Go to {formatWeek(nextUnread.all[0])}
+              </button>
+            ) : (
+              <p>New papers arrive every week.</p>
+            )}
           </div>
         ) : (
-          <div className="feed-list">
-            {weeks.map((week) => {
-              const key = week[0].week_start;
-              const collapsed = Boolean(collapsedWeeks[key]);
-
-              return (
-                <section key={key} className={`week-section ${collapsed ? "collapsed" : ""}`}>
-                  <button
-                    type="button"
-                    className="week-toggle"
-                    onClick={() => setCollapsedWeeks((current) => ({ ...current, [key]: !collapsed }))}
-                    aria-expanded={!collapsed}
-                  >
-                    <span className="label">{formatWeek(week[0])}</span>
-                    <span className="count">{week.length}</span>
-                    <ChevronDown size={14} className="chev" />
-                  </button>
-                  {collapsed ? null : week.map((paper) => <PaperRow key={paper.id} paper={paper} read={isRead(paper.id)} />)}
-                </section>
-              );
-            })}
+          <div key={week.start} className="paper-grid">
+            {shown.map((paper) => (
+              <PaperCard key={paper.id} paper={paper} read={isRead(paper.id)} />
+            ))}
           </div>
         )}
       </div>
@@ -108,28 +117,30 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
   );
 }
 
-function PaperRow({ paper, read }: { paper: PaperListItem; read: boolean }) {
-  const moreAuthors = paper.authors.length - AUTHORS_SHOWN;
-
+function PaperCard({ paper, read }: { paper: PaperListItem; read: boolean }) {
   return (
-    <Link className={`paper-row ${read ? "is-read" : ""}`} href={paperPath(paper)}>
-      <span className="paper-rank">{paper.rank}</span>
-      <div className="article-body">
-        <h3 className="article-title">{paper.title}</h3>
+    <Link className={`paper-card ${paper.rank === 1 ? "is-lead" : ""} ${read ? "is-read" : ""}`} href={paperPath(paper)}>
+      <PaperArt paper={paper} />
+      <div className="paper-card-body">
         {paper.headline ? (
-          <p className="article-excerpt" lang="vi">
-            {paper.headline}
-          </p>
-        ) : paper.abstract ? (
-          <p className="article-excerpt">{paper.abstract}</p>
-        ) : null}
+          <>
+            <h2 lang="vi">{paper.headline}</h2>
+            <p className="paper-card-title">{paper.title}</p>
+            {paper.rank === 1 && paper.problem ? (
+              <p className="paper-card-text" lang="vi">
+                {paper.problem}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <h2>{paper.title}</h2>
+            {paper.abstract ? <p className="paper-card-text">{paper.abstract}</p> : null}
+          </>
+        )}
         <div className="article-meta">
-          {paper.authors.length ? (
-            <span>
-              {paper.authors.slice(0, AUTHORS_SHOWN).join(", ")}
-              {moreAuthors > 0 ? ` +${moreAuthors}` : ""}
-            </span>
-          ) : null}
+          <span>#{paper.rank}</span>
+          <span>{PAPER_TOPIC_NAMES[paperTopic(paper)]}</span>
           {read ? (
             <span className="read-mark">
               <Check size={12} strokeWidth={2.5} />

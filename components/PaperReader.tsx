@@ -1,17 +1,21 @@
-import { ExternalLink, FileText } from "lucide-react";
+import { ArrowRight, ExternalLink, FileText } from "lucide-react";
+import Link from "next/link";
+import { PaperArt } from "@/components/PaperArt";
 import { PaperSummary } from "@/components/PaperSummary";
 import { ReadToggle } from "@/components/ReadToggle";
 import { ReaderCloseButton } from "@/components/ReaderSheet";
 import { DAIR_LIST_URL, formatPaperDate, formatWeek } from "@/lib/paper-format";
-import type { Paper, PaperSummary as PaperSummaryData } from "@/lib/types";
+import { paperPath } from "@/lib/routing";
+import type { NextPaper, Paper, PaperSummary as PaperSummaryData } from "@/lib/types";
 
 type PaperReaderProps = {
   paper: Paper;
   savedSummary: PaperSummaryData | null;
   isRead: boolean;
+  next: NextPaper | null;
 };
 
-export function PaperReader({ paper, savedSummary, isRead }: PaperReaderProps) {
+export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderProps) {
   const host = new URL(paper.url).hostname.replace(/^www\./, "");
 
   return (
@@ -34,6 +38,7 @@ export function PaperReader({ paper, savedSummary, isRead }: PaperReaderProps) {
       </div>
 
       <article className="detail-shell story-page paper-page">
+        <PaperArt paper={paper} />
         <header className="story-header">
           <div className="article-meta detail-meta">
             <span>
@@ -67,6 +72,18 @@ export function PaperReader({ paper, savedSummary, isRead }: PaperReaderProps) {
           </a>
           .
         </p>
+
+        {next ? (
+          // Replaces this paper, so closing always leads back to the list.
+          <Link className="paper-next" href={paperPath(next)} replace>
+            <PaperArt paper={next} />
+            <div>
+              <span>Next: #{next.rank}</span>
+              <p lang={next.headline ? "vi" : undefined}>{next.headline ?? next.title}</p>
+            </div>
+            <ArrowRight size={20} aria-hidden="true" />
+          </Link>
+        ) : null}
       </article>
     </>
   );

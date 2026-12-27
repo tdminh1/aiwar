@@ -5,9 +5,10 @@ import { cache } from "react";
 import { load } from "cheerio";
 import { XMLParser } from "fast-xml-parser";
 
+import { withoutLatex } from "@/lib/paper-format";
 import { compactText } from "@/lib/seo";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
-import type { Paper, PaperListItem } from "@/lib/types";
+import type { NextPaper, Paper, PaperListItem } from "@/lib/types";
 
 // DAIR.AI's weekly list tells us which papers to follow and in what order. The
 // repository has no license, so its descriptions are never stored: titles,
@@ -226,13 +227,19 @@ export async function importPapers() {
   return { listed: listed.length, added: rows.length };
 }
 
+const readable = (paper: Paper): Paper => ({
+  ...paper,
+  title: withoutLatex(paper.title),
+  abstract: paper.abstract && withoutLatex(paper.abstract),
+});
+
 /** Papers of the latest weeks, newest week first, in the list's own order. */
 export async function getPapers(): Promise<{ papers: PaperListItem[]; failed: boolean }> {
   if (!hasSupabaseServerEnv()) return { papers: [], failed: true };
 
   const { data, error } = await createSupabaseServerClient()
     .from("papers")
-    .select(`${PAPER_COLUMNS}, paper_summaries(headline)`)
+    .select(`${PAPER_COLUMNS}, paper_summaries(headline, problem)`)
     .order("week_start", { ascending: false })
     .order("rank", { ascending: true })
     .limit(WEEKS_SHOWN * PAPERS_PER_WEEK);
@@ -244,12 +251,13 @@ export async function getPapers(): Promise<{ papers: PaperListItem[]; failed: bo
 
   const papers = (data ?? []).map((row) => {
     const { paper_summaries: summary, ...paper } = row as unknown as Paper & {
-      paper_summaries: { headline: string } | null;
+      paper_summaries: { headline: string; problem: string } | null;
     };
     return {
-      ...paper,
-      abstract: paper.abstract ? compactText(paper.abstract, LIST_ABSTRACT_CHARS) : null,
+      ...readable(paper),
+      abstract: paper.abstract ? compactText(withoutLatex(paper.abstract), LIST_ABSTRACT_CHARS) : null,
       headline: summary?.headline ?? null,
+      problem: summary?.problem ?? null,
     };
   });
   return { papers, failed: false };
@@ -265,5 +273,28 @@ export const getPaper = cache(async (id: string | null): Promise<Paper | null> =
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data as Paper | null;
+  return data ? readable(data as Paper) : null;
 });
+
+/** The paper after this one in the same week's list. */
+export async function getNextPaper(id: string): Promise<NextPaper | null> {
+  const paper = await getPaper(id);
+  if (!paper) return null;
+
+  const { data, error } = await createSupabaseServerClient()
+    .from("papers")
+    .select("id, title, rank, paper_summaries(headline)")
+    .eq("week_start", paper.week_start)
+    .gt("rank", paper.rank)
+    .order("rank")
+    .limit(1)
+    .maybeSingle();
+  // The paper itself can still be read without a suggestion below it.
+  if (error) console.error("Could not load the next paper:", error.message);
+  if (!data) return null;
+
+  const { paper_summaries: summary, ...next } = data as unknown as Omit<NextPaper, "headline"> & {
+    paper_summaries: { headline: string } | null;
+  };
+  return { ...next, title: withoutLatex(next.title), headline: summary?.headline ?? null };
+}
