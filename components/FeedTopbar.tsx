@@ -12,17 +12,21 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Section = { name: Record<Locale, string>; href: string; prefixes: string[] };
 
-// An article or paper opened over a list keeps that list's tab selected.
-const memberSections = (locale: Locale): Section[] => [
-  { name: { vi: "Bài viết", en: "Articles" }, href: "/feed", prefixes: ["/feed", "/articles"] },
-  { name: { vi: "Paper", en: "Papers" }, href: localePath("/papers", locale), prefixes: ["/papers", "/en/papers"] },
-];
-
-// Only pages a guest can open, named as in the landing page's menu.
-const guestSections = (locale: Locale): Section[] => [
-  { name: { vi: "Trang chủ", en: "Home" }, href: localePath("/", locale), prefixes: [] },
+// Named as in the landing page's menu. An article or paper opened over a list keeps that list's tab selected.
+const papersAndDigests = (locale: Locale): Section[] => [
   { name: { vi: "Paper AI", en: "AI papers" }, href: localePath("/papers", locale), prefixes: ["/papers", "/en/papers"] },
   { name: { vi: "Bản tin tuần", en: "Weekly digest" }, href: localePath("/digest", locale), prefixes: ["/digest", "/en/digest"] },
+];
+
+const memberSections = (locale: Locale): Section[] => [
+  { name: { vi: "Bài viết", en: "Articles" }, href: "/feed", prefixes: ["/feed", "/articles"] },
+  ...papersAndDigests(locale),
+];
+
+// Only pages a guest can open.
+const guestSections = (locale: Locale): Section[] => [
+  { name: { vi: "Trang chủ", en: "Home" }, href: localePath("/", locale), prefixes: [] },
+  ...papersAndDigests(locale),
 ];
 
 const isCurrent = (pathname: string, section: Section) => section.prefixes.some((prefix) => pathname.startsWith(prefix));
