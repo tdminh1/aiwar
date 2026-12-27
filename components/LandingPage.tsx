@@ -6,7 +6,7 @@ import { Grid } from "@/components/canvasui/Grid/Grid";
 import { PaperCard } from "@/components/PaperCard";
 import type { LabPost } from "@/lib/articles";
 import { formatWeekRange } from "@/lib/digest-format";
-import { formatDate, type Locale, translator } from "@/lib/i18n";
+import { formatDate, type Locale, localePath, translator } from "@/lib/i18n";
 import { DAIR_LIST_URL } from "@/lib/paper-format";
 import { articlePath, digestPath } from "@/lib/routing";
 import { compactText, SITE_TAGLINE } from "@/lib/seo";
@@ -120,12 +120,12 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
     <div className="public-landing" lang={locale}>
       <AuthErrorRedirect />
       <header className="landing-nav">
-        <Link className="landing-brand" href="/" aria-label={t("AI War, trang chủ", "AI War, home")}>
+        <Link className="landing-brand" href={localePath("/", locale)} aria-label={t("AI War, trang chủ", "AI War, home")}>
           <img src="/assets/aiwar-logo-mark.png" alt="AI War" width={154} height={44} />
         </Link>
         <nav className="landing-links" aria-label={t("Điều hướng chính", "Main navigation")}>
-          <Link href="/papers">{t("Paper AI", "AI papers")}</Link>
-          <Link href="/digest">{t("Bản tin tuần", "Weekly digest")}</Link>
+          <Link href={localePath("/papers", locale)}>{t("Paper AI", "AI papers")}</Link>
+          <Link href={localePath("/digest", locale)}>{t("Bản tin tuần", "Weekly digest")}</Link>
           <a href="#dong-tin">{t("Dòng tin", "Feed")}</a>
           <a href="#hoi-dap">{t("Hỏi đáp", "FAQ")}</a>
         </nav>
@@ -164,7 +164,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
                 )}
               </p>
               <div className="hero-actions">
-                <Link className="hero-cta" href="/papers">
+                <Link className="hero-cta" href={localePath("/papers", locale)}>
                   {t("Đọc paper mới nhất", "Read the latest papers")} <ArrowRight size={17} />
                 </Link>
                 <Link className="hero-secondary" href="/login?mode=signup">{t("Tạo tài khoản miễn phí", "Create a free account")}</Link>
@@ -213,7 +213,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
                 <PaperCard key={paper.id} paper={paper} heading="h3" locale={locale} />
               ))}
             </div>
-            <Link className="home-more" href="/papers">{t("Xem tất cả paper AI theo tuần", "See all AI papers by week")} <ArrowRight size={16} /></Link>
+            <Link className="home-more" href={localePath("/papers", locale)}>{t("Xem tất cả paper AI theo tuần", "See all AI papers by week")} <ArrowRight size={16} /></Link>
           </section>
         ) : null}
 
@@ -229,7 +229,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
               </p>
             </div>
             <div className="home-digest-list">
-              <Link className="home-digest-latest" href={digestPath(latest)}>
+              <Link className="home-digest-latest" href={digestPath(latest, locale)}>
                 <h3>{t("Tin AI tuần", "AI news,")} {formatWeekRange(latest.week_start, latest.week_end, locale)}</h3>
                 <p lang={latest.text_locale ?? "vi"}>{compactText(latest.overall_summary, 420)}</p>
                 <span>
@@ -240,7 +240,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
                 <ul>
                   {older.map((digest) => (
                     <li key={digest.id}>
-                      <Link href={digestPath(digest)}>
+                      <Link href={digestPath(digest, locale)}>
                         {t("Tin AI tuần", "AI news,")} {formatWeekRange(digest.week_start, digest.week_end, locale)}
                         <small>{digest.articles_considered} {t("bài viết", "articles")}</small>
                       </Link>
@@ -248,7 +248,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
                   ))}
                 </ul>
               ) : null}
-              <Link className="home-more" href="/digest">{t("Xem tất cả bản tin tuần", "See all weekly digests")} <ArrowRight size={16} /></Link>
+              <Link className="home-more" href={localePath("/digest", locale)}>{t("Xem tất cả bản tin tuần", "See all weekly digests")} <ArrowRight size={16} /></Link>
             </div>
           </section>
         ) : null}
@@ -292,8 +292,8 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
       <footer className="landing-footer">
         <img src="/assets/aiwar-logo-mark.png" alt="AI War" width={130} height={37} loading="lazy" />
         <nav aria-label={t("Cuối trang", "Footer")}>
-          <Link href="/papers">{t("Paper AI nổi bật", "Top AI papers")}</Link>
-          <Link href="/digest">{t("Tin AI hằng tuần", "Weekly AI news")}</Link>
+          <Link href={localePath("/papers", locale)}>{t("Paper AI nổi bật", "Top AI papers")}</Link>
+          <Link href={localePath("/digest", locale)}>{t("Tin AI hằng tuần", "Weekly AI news")}</Link>
           <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
         </nav>
       </footer>

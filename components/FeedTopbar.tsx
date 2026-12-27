@@ -7,12 +7,13 @@ import { type ReactNode, useState } from "react";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { clearReadChanges } from "@/components/read-state";
+import { localePath } from "@/lib/i18n";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 // An article or paper opened over a list keeps that list's tab selected.
 const SECTIONS = [
   { name: { vi: "Bài viết", en: "Articles" }, href: "/feed", prefixes: ["/feed", "/articles"] },
-  { name: { vi: "Paper", en: "Papers" }, href: "/papers", prefixes: ["/papers"] },
+  { name: { vi: "Paper", en: "Papers" }, href: "/papers", prefixes: ["/papers", "/en/papers"] },
 ];
 
 const isCurrent = (pathname: string, section: (typeof SECTIONS)[number]) =>
@@ -34,7 +35,7 @@ export function FeedTopbar({ email, children }: { email: string | null; children
       const { error } = await createSupabaseBrowserClient().auth.signOut();
       if (error) throw error;
       clearReadChanges();
-      router.replace("/");
+      router.replace(localePath("/", locale));
       router.refresh();
     } catch {
       setSignOutFailed(true);
@@ -44,10 +45,10 @@ export function FeedTopbar({ email, children }: { email: string | null; children
 
   return (
     <header className="feed-topbar">
-      <Link href={email === null ? "/" : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
+      <Link href={email === null ? localePath("/", locale) : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
       <nav className="topbar-tabs" aria-label={t("Chuyên mục", "Sections")}>
         {SECTIONS.map((section) => (
-          <Link key={section.href} href={section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
+          <Link key={section.href} href={section.href === "/papers" ? localePath(section.href, locale) : section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
             {section.name[locale]}
           </Link>
         ))}

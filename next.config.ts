@@ -2,18 +2,17 @@ import type { NextConfig } from "next";
 import { LOCALE_COOKIE } from "./lib/i18n";
 import { IMAGE_REMOTE_PATTERNS } from "./lib/image-hosts";
 
-// Public pages that are cached for everyone, so they cannot read the language
-// cookie themselves. app/en holds their English copies.
-const CACHED_PAGES = ["/", "/login", "/digest", "/digest/:slug"];
+const CHOSE_ENGLISH = [{ type: "cookie" as const, key: LOCALE_COOKIE, value: "en" }];
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Other public addresses name their language, so shared links open as they were sent.
+    return [{ source: "/", has: CHOSE_ENGLISH, destination: "/en", permanent: false }];
+  },
   async rewrites() {
     return {
-      beforeFiles: CACHED_PAGES.map((source) => ({
-        source,
-        has: [{ type: "cookie" as const, key: LOCALE_COOKIE, value: "en" }],
-        destination: source === "/" ? "/en" : `/en${source}`,
-      })),
+      // One address in both languages. The page is cached, so it cannot read the cookie itself.
+      beforeFiles: [{ source: "/login", has: CHOSE_ENGLISH, destination: "/en/login" }],
       afterFiles: [],
       fallback: [],
     };

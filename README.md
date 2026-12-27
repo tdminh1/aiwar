@@ -109,10 +109,11 @@ The quote wall itself also has an add form — a "+" button next to "AI Voices o
 
 ## Languages
 
-The interface is in Vietnamese (default) or English, chosen with the VI / EN switch and kept in the `locale` cookie. Addresses are the same in both languages, and search engines, which send no cookie, see the Vietnamese pages.
+The interface is in Vietnamese (default) or English, chosen with the VI / EN switch and kept in the `locale` cookie. Public pages have an address per language (`/digest` and `/en/digest`), linked to each other with `hreflang`; an English page is indexed once its text is translated. Pages behind the login keep one address and follow the cookie.
 
 - Write both texts where they are used: `t("Đăng nhập", "Sign in")`, with `t` from `useLocale()` in client components or `translator(await getLocale())` on the server (see [`lib/i18n.ts`](./lib/i18n.ts)).
-- `/`, `/login`, and `/digest*` are cached for everyone, so they cannot read the cookie. Their English copies live in `app/en`, and the rewrites in `next.config.ts` serve them.
+- Build links to public pages with `localePath`, `digestPath`, or `paperPath`, which add `/en`. Their English routes live in `app/en`.
+- `/` redirects readers who chose English to `/en`. `/login` is cached, so it cannot read the cookie; a rewrite in `next.config.ts` serves `app/en/login` instead.
 - Summaries are written in Vietnamese and translated into English with Claude, then saved in `summary_translations`. Articles and papers are translated when a member first opens them in English; weekly digests, two at a time after each `/api/crawl`. Run `supabase/20261227_summary_translations.sql` once before deploying; without it everything else works, but no English summary can be created.
 
 ## Article summaries

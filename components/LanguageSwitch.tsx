@@ -1,30 +1,31 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useLocale } from "@/components/LocaleProvider";
-import { type Locale, LOCALE_COOKIE } from "@/lib/i18n";
+import { saveLocale, useLocale } from "@/components/LocaleProvider";
+import { type Locale, samePageIn } from "@/lib/i18n";
 
 const OPTIONS: Array<{ locale: Locale; label: string; name: string }> = [
   { locale: "vi", label: "VI", name: "Tiếng Việt" },
   { locale: "en", label: "EN", name: "English" },
 ];
-const ONE_YEAR = 60 * 60 * 24 * 365;
-
-function saveLocale(locale: Locale) {
-  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
-}
 
 export function LanguageSwitch() {
   const router = useRouter();
+  const pathname = usePathname();
   const { locale, t } = useLocale();
   const [isPending, startTransition] = useTransition();
 
   function choose(next: Locale) {
-    if (next === locale) return;
+    // A shared link can open in another language than the saved one, so save even the current one.
     saveLocale(next);
-    // Renders the page again in place, keeping filters, scroll position, and an open article.
-    startTransition(() => router.refresh());
+    const address = samePageIn(pathname, next);
+    startTransition(() => {
+      if (address && next !== locale) router.replace(address, { scroll: false });
+      // Renders the page again in place, keeping filters, scroll position, and an open article.
+      // It also drops links preloaded in the other language, such as /login.
+      router.refresh();
+    });
   }
 
   return (

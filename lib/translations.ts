@@ -14,20 +14,31 @@ type TranslationSource = { id: string; generated_at: string };
 
 const TOOL_NAME = "emit_english_translation";
 const TABLE = "summary_translations";
+const IDS_PER_REQUEST = 100;
 
 async function loadTranslations<T extends TextFields>(kind: TranslationKind, sources: TranslationSource[]) {
   const translations = new Map<string, T>();
   if (!sources.length) return translations;
 
-  const { data, error } = await createSupabaseServerClient()
-    .from(TABLE)
-    .select("source_id, content, source_generated_at")
-    .eq("kind", kind)
-    .in("source_id", sources.map((source) => source.id));
-  if (error) throw error;
+  const supabase = createSupabaseServerClient();
+  const ids = sources.map((source) => source.id);
+  // The ids are sent in the request's address, which has a length limit.
+  const results = await Promise.all(
+    Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, index) =>
+      supabase
+        .from(TABLE)
+        .select("source_id, content, source_generated_at")
+        .eq("kind", kind)
+        .in("source_id", ids.slice(index * IDS_PER_REQUEST, (index + 1) * IDS_PER_REQUEST)),
+    ),
+  );
+  const rows = results.flatMap(({ data, error }) => {
+    if (error) throw error;
+    return data ?? [];
+  });
 
   const generatedAt = new Map(sources.map((source) => [source.id, new Date(source.generated_at).getTime()]));
-  for (const row of data ?? []) {
+  for (const row of rows) {
     // Skip translations of a summary that has been written again since.
     if (new Date(row.source_generated_at).getTime() !== generatedAt.get(row.source_id)) continue;
     translations.set(row.source_id, row.content as T);

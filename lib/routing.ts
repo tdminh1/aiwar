@@ -1,3 +1,4 @@
+import { type Locale, localePath } from "@/lib/i18n";
 import type { Article, Paper, Topic, WeeklyDigest } from "@/lib/types";
 import { absoluteUrl, slugify } from "@/lib/seo";
 
@@ -15,12 +16,12 @@ export function articleIdFromSlug(slug: string) {
   return slug.match(UUID_AT_END)?.[1] ?? null;
 }
 
-export function paperPath(paper: Pick<Paper, "id" | "title">) {
-  return `/papers/${slugify(paper.title) || "paper"}-${paper.id}`;
+export function paperPath(paper: Pick<Paper, "id" | "title">, locale: Locale) {
+  return localePath(`/papers/${slugify(paper.title) || "paper"}-${paper.id}`, locale);
 }
 
-export function paperUrl(paper: Pick<Paper, "id" | "title">) {
-  return absoluteUrl(paperPath(paper));
+export function paperUrl(paper: Pick<Paper, "id" | "title">, locale: Locale) {
+  return absoluteUrl(paperPath(paper, locale));
 }
 
 export function paperIdFromSlug(slug: string) {
@@ -38,10 +39,10 @@ export function topicUrl(topic: Pick<Topic, "name" | "slug">) {
 // digest.slug is always set to the ISO week_start date (see slugFor() in
 // lib/digest.ts), so the two are interchangeable; week_start is the fallback
 // for any row saved before slug existed.
-export function digestPath(digest: Pick<WeeklyDigest, "slug" | "week_start">) {
-  return `/digest/${digest.slug || digest.week_start}`;
+export function digestPath(digest: Pick<WeeklyDigest, "slug" | "week_start">, locale: Locale) {
+  return localePath(`/digest/${digest.slug || digest.week_start}`, locale);
 }
 
-export function digestUrl(digest: Pick<WeeklyDigest, "slug" | "week_start">) {
-  return absoluteUrl(digestPath(digest));
+export function digestUrl(digest: Pick<WeeklyDigest, "slug" | "week_start">, locale: Locale) {
+  return absoluteUrl(digestPath(digest, locale));
 }

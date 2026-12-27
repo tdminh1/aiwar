@@ -17,7 +17,7 @@ type PaperCardProps = {
 
 export function PaperCard({ paper, read = false, lead = false, heading: Heading = "h2", locale }: PaperCardProps) {
   return (
-    <Link className={`paper-card ${lead ? "is-lead" : ""} ${read ? "is-read" : ""}`} href={paperPath(paper)}>
+    <Link className={`paper-card ${lead ? "is-lead" : ""} ${read ? "is-read" : ""}`} href={paperPath(paper, locale)}>
       <PaperArt paper={paper} />
       <div className="paper-card-body">
         {paper.headline ? (
