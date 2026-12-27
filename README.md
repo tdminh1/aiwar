@@ -125,7 +125,7 @@ An article counts as read once it has been open for three seconds. The feed mark
 
 `/api/digest/generate` summarizes everything crawled in the most recently completed ISO week (Mon-Sun, UTC) into one `weekly_digests` row, grouped by category. It is grounded strictly in that week's crawled articles — see [`docs/weekly-ai-digest-plan.md`](./docs/weekly-ai-digest-plan.md) for the full feature scope.
 
-Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated with Claude Opus 4.8 through the Anthropic SDK (see [`lib/claude.ts`](./lib/claude.ts)). The route uses the same bearer-token contract as `/api/crawl`:
+Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated with Claude Sonnet 5 through the Anthropic SDK (see [`lib/claude.ts`](./lib/claude.ts)). The route uses the same bearer-token contract as `/api/crawl`:
 
 ```bash
 curl -X POST "https://your-deployment/api/digest/generate" \
