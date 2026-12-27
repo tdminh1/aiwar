@@ -1,14 +1,10 @@
 "use client";
 
-import { Check } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FeedTopbar } from "@/components/FeedTopbar";
-import { PaperArt } from "@/components/PaperArt";
+import { PaperCard } from "@/components/PaperCard";
 import { useReadChanges } from "@/components/read-state";
 import { DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
-import { PAPER_TOPIC_NAMES, paperTopic } from "@/lib/paper-topic";
-import { paperPath } from "@/lib/routing";
 import type { PaperListItem } from "@/lib/types";
 
 type PapersClientProps = {
@@ -111,45 +107,11 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
         ) : (
           <div key={week.start} className="paper-grid">
             {shown.map((paper) => (
-              <PaperCard key={paper.id} paper={paper} read={isRead(paper.id)} />
+              <PaperCard key={paper.id} paper={paper} read={isRead(paper.id)} lead={paper.rank === 1} />
             ))}
           </div>
         )}
       </div>
     </>
-  );
-}
-
-function PaperCard({ paper, read }: { paper: PaperListItem; read: boolean }) {
-  return (
-    <Link className={`paper-card ${paper.rank === 1 ? "is-lead" : ""} ${read ? "is-read" : ""}`} href={paperPath(paper)}>
-      <PaperArt paper={paper} />
-      <div className="paper-card-body">
-        {paper.headline ? (
-          <>
-            <h2>{paper.headline}</h2>
-            <p className="paper-card-title" lang="en">{paper.title}</p>
-            {paper.rank === 1 && paper.problem ? (
-              <p className="paper-card-text">{paper.problem}</p>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <h2 lang="en">{paper.title}</h2>
-            {paper.abstract ? <p className="paper-card-text" lang="en">{paper.abstract}</p> : null}
-          </>
-        )}
-        <div className="article-meta">
-          <span>#{paper.rank}</span>
-          <span>{PAPER_TOPIC_NAMES[paperTopic(paper)]}</span>
-          {read ? (
-            <span className="read-mark">
-              <Check size={12} strokeWidth={2.5} />
-              Đã đọc
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </Link>
   );
 }

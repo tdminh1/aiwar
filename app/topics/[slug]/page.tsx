@@ -74,7 +74,7 @@ export default async function TopicPage({ params }: TopicPageProps) {
   ];
 
   return (
-    <main className="detail-shell">
+    <main className="detail-shell" lang="en">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

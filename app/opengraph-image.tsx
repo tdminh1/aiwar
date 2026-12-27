@@ -26,8 +26,8 @@ export default function Image() {
       >
         <div style={{ fontSize: 30, color: "#ff6719", fontWeight: 700 }}>{SITE_NAME}</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 78, lineHeight: 1.03, fontWeight: 800, maxWidth: 920 }}>{SITE_TAGLINE}</div>
-          <div style={{ marginTop: 28, fontSize: 30, color: "#777" }}>Frontier AI lab news, research, safety, and product updates.</div>
+          <div style={{ fontSize: 70, lineHeight: 1.2, fontWeight: 800, maxWidth: 1000 }}>{SITE_TAGLINE}</div>
+          <div style={{ marginTop: 28, fontSize: 30, color: "#777" }}>OpenAI, Anthropic, Google DeepMind và 10 paper AI nổi bật mỗi tuần</div>
         </div>
         <div style={{ height: 10, width: 220, background: "#ff6719" }} />
       </div>

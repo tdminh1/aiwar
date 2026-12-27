@@ -213,6 +213,25 @@ export const getTopicPageData = cache(async (slug: string): Promise<TopicPageDat
   };
 });
 
+export type LabPost = Pick<Article, "id" | "title" | "source_id"> & { published_at: string };
+
+/** Newest official posts, for the landing page. AI Weekly is a newsletter, not a lab. */
+export async function getLatestLabPosts(limit: number) {
+  if (!hasSupabaseServerEnv()) return [];
+
+  const { data, error } = await createSupabaseServerClient()
+    .from("articles")
+    .select("id, title, source_id, published_at")
+    .in("source_id", ["openai", "anthropic", "deepmind"])
+    .not("published_at", "is", null)
+    .order("published_at", { ascending: false })
+    .limit(limit);
+
+  // The landing page is cached: failing keeps the last good copy instead of saving an empty one.
+  if (error) throw error;
+  return (data ?? []) as LabPost[];
+}
+
 export async function getSitemapArticles(limit = 5000) {
   if (!hasSupabaseServerEnv()) return [];
 

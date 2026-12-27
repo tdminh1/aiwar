@@ -6,21 +6,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   applicationName: SITE_NAME,
   title: {
-    default: `${SITE_NAME} - ${SITE_TAGLINE}`,
+    default: `${SITE_NAME}: ${SITE_TAGLINE}`,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: [
-    "AI War",
-    "AI news",
-    "frontier AI labs",
-    "OpenAI",
-    "Anthropic",
-    "Google DeepMind",
-    "AI research",
-    "AI safety",
-    "model releases",
-  ],
   alternates: {
     canonical: "/",
   },
@@ -28,20 +17,21 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} - ${SITE_TAGLINE}`,
+    locale: "vi_VN",
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     images: [
       {
         url: absoluteUrl(DEFAULT_OG_IMAGE),
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} preview`,
+        alt: `${SITE_NAME}: ${SITE_TAGLINE}`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} - ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     images: [absoluteUrl(DEFAULT_OG_IMAGE)],
   },
@@ -68,7 +58,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // Public pages are in Vietnamese; the member and account pages mark themselves as English.
+    <html lang="vi">
       <body>{children}</body>
     </html>
   );

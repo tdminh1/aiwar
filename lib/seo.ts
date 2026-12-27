@@ -1,7 +1,7 @@
 export const SITE_NAME = "AI War";
-export const SITE_TAGLINE = "One feed for every frontier lab";
+export const SITE_TAGLINE = "Tin AI và paper mới, tóm tắt bằng tiếng Việt";
 export const SITE_DESCRIPTION =
-  "AI War tracks announcements, model releases, research, safety updates, and product moves from major frontier AI labs in one live intelligence feed.";
+  "Theo dõi tin AI từ OpenAI, Anthropic, Google DeepMind và 10 paper AI nổi bật mỗi tuần, tóm tắt dễ hiểu bằng tiếng Việt, kèm link bài gốc.";
 export const DEFAULT_OG_IMAGE = "/opengraph-image";
 
 export function getSiteUrl() {

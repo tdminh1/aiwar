@@ -18,7 +18,9 @@ export function LoginForm() {
     if (value === "session_expired") return "Your session expired. Sign in again to continue.";
     return "";
   }, [searchParams]);
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(
+    searchParams.get("mode") === "signup" ? "signup" : "signin",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -120,7 +122,7 @@ export function LoginForm() {
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-page" lang="en">
       <section className="auth-brand-panel">
         <Link href="/" className="auth-back"><ArrowLeft size={14} /> Back to AI War</Link>
         <div>
