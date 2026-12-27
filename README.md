@@ -136,6 +136,8 @@ An article counts as read once it has been open for three seconds. The feed mark
 
 Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated with Claude Sonnet 5 through the Anthropic SDK (see [`lib/claude.ts`](./lib/claude.ts)). The route uses the same bearer-token contract as `/api/crawl`:
 
+Each digest is shown as a newspaper front page on `/digest`. Its headline (in both languages) and lead article are written with the digest and stored in `weekly_digests.cover`; the nameplate takes the colour of the lab in the headline. Run `supabase/20261227_digest_covers.sql` once **before** deploying: without the column, new digests cannot be saved.
+
 ```bash
 curl -X POST "https://your-deployment/api/digest/generate" \
   -H "Authorization: Bearer $CRON_SECRET"

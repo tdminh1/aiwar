@@ -90,6 +90,12 @@ export type WeeklyDigestSourceStats = {
   count: number;
 };
 
+/** Front page of a digest: its headline and the article the headline is about. */
+export type WeeklyDigestCover = {
+  article_id: string | null;
+  headline: { vi: string; en: string };
+};
+
 export type WeeklyDigest = {
   id: string;
   week_start: string;
@@ -97,6 +103,7 @@ export type WeeklyDigest = {
   slug: string | null;
   overall_summary: string | null;
   category_summaries: Partial<Record<ArticleCategory, WeeklyDigestCategorySummary>> | null;
+  cover?: WeeklyDigestCover | null;
   source_stats: Record<string, WeeklyDigestSourceStats> | null;
   articles_considered: number;
   status: WeeklyDigestStatus;
@@ -122,6 +129,12 @@ export type WeeklyDigestCategoryDetail = {
 export type WeeklyDigestSourceStat = {
   source: Pick<Source, "id" | "name" | "color" | "logo_path">;
   count: number;
+};
+
+/** A digest as shown on the newsstand (/digest). */
+export type WeeklyDigestIssue = {
+  digest: WeeklyDigest;
+  lead: Pick<Article, "id" | "title" | "url" | "thumbnail_url" | "source_id"> | null;
 };
 
 export type WeeklyDigestDetail = {

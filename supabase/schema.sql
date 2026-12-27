@@ -145,6 +145,8 @@ create table if not exists weekly_digests (
   slug text unique,
   overall_summary text,
   category_summaries jsonb,
+  -- Front-page headline in both languages and the article it is about.
+  cover jsonb,
   source_stats jsonb,
   articles_considered integer not null default 0,
   status text not null default 'success' check (status in ('success', 'partial', 'failed')),

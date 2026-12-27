@@ -30,3 +30,11 @@ function formatWeekEn(weekStart: string, weekEnd: string) {
 export function formatWeekRange(weekStart: string, weekEnd: string, locale: Locale) {
   return locale === "en" ? formatWeekEn(weekStart, weekEnd) : formatWeekVi(weekStart, weekEnd);
 }
+
+// Issues are counted by week from the first digest on the site.
+const FIRST_ISSUE_WEEK = "2026-08-24";
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function issueNumber(weekStart: string) {
+  return Math.round((Date.parse(weekStart) - Date.parse(FIRST_ISSUE_WEEK)) / WEEK_MS) + 1;
+}

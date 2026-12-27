@@ -16,7 +16,9 @@ import type {
   WeeklyDigest,
   WeeklyDigestCategoryDetail,
   WeeklyDigestCategorySummary,
+  WeeklyDigestCover,
   WeeklyDigestDetail,
+  WeeklyDigestIssue,
   WeeklyDigestSourceStat,
   WeeklyDigestSourceStats,
   WeeklyDigestStatus,
@@ -48,6 +50,7 @@ type DigestRow = {
   slug: string;
   overall_summary: string | null;
   category_summaries: Partial<Record<ArticleCategory, WeeklyDigestCategorySummary>> | null;
+  cover: WeeklyDigestCover | null;
   source_stats: Record<string, WeeklyDigestSourceStats>;
   articles_considered: number;
   status: WeeklyDigestStatus;
@@ -118,6 +121,7 @@ function groupByCategory(articles: Article[]) {
 type LlmSummaryResult = {
   overallSummary: string;
   categorySummaries: Partial<Record<ArticleCategory, string>>;
+  cover: WeeklyDigestCover;
   model: string;
 };
 
@@ -181,6 +185,13 @@ async function summarizeWeek(
         description:
           "3-6 sentence overall recap, in Vietnamese, of the week across OpenAI, Anthropic, and Google DeepMind, grounded only in the given articles.",
       },
+      headline_vi: {
+        type: "string",
+        description:
+          "Front-page newspaper headline, in Vietnamese, for the single most important article of the week. At most 65 characters, sentence case, no final period. State what happened; claim nothing the article does not say.",
+      },
+      headline_en: { type: "string", description: "The same headline in English, sentence case." },
+      headline_url: { type: "string", description: "The url of the article the headline is about, copied exactly." },
       categories: {
         type: "object",
         properties: categoryProperties,
@@ -190,12 +201,24 @@ async function summarizeWeek(
     },
   });
 
-  const input = output as { overall_summary?: string; categories?: Partial<Record<ArticleCategory, string>> };
-  if (!input.overall_summary || !input.categories) {
-    throw new Error("Claude's answer is missing overall_summary or categories.");
+  const input = output as {
+    overall_summary?: string;
+    headline_vi?: string;
+    headline_en?: string;
+    headline_url?: string;
+    categories?: Partial<Record<ArticleCategory, string>>;
+  };
+  if (!input.overall_summary || !input.headline_vi || !input.headline_en || !input.categories) {
+    throw new Error("Claude's answer is missing overall_summary, a headline, or categories.");
   }
 
-  return { overallSummary: input.overall_summary, categorySummaries: input.categories, model };
+  const lead = [...articlesByCategory.values()].flat().find((article) => article.url === input.headline_url);
+  return {
+    overallSummary: input.overall_summary,
+    categorySummaries: input.categories,
+    cover: { article_id: lead?.id ?? null, headline: { vi: input.headline_vi.trim(), en: input.headline_en.trim() } },
+    model,
+  };
 }
 
 async function upsertDigest(supabase: SupabaseClient, row: DigestRow) {
@@ -252,6 +275,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
       slug,
       overall_summary: "Tuần này không thu thập được bài viết nào từ OpenAI, Anthropic hoặc Google DeepMind.",
       category_summaries: {},
+      cover: null,
       source_stats: sourceStats,
       articles_considered: 0,
       status: "success",
@@ -265,7 +289,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
   const articlesByCategory = groupByCategory(articles);
 
   try {
-    const { overallSummary, categorySummaries, model } = await summarizeWeek(articlesByCategory, sourceNameById);
+    const { overallSummary, categorySummaries, cover, model } = await summarizeWeek(articlesByCategory, sourceNameById);
 
     const categorySummariesRecord: Partial<Record<ArticleCategory, WeeklyDigestCategorySummary>> = {};
     for (const [category, bucket] of articlesByCategory) {
@@ -281,6 +305,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
       slug,
       overall_summary: overallSummary,
       category_summaries: categorySummariesRecord,
+      cover,
       source_stats: sourceStats,
       articles_considered: articles.length,
       status: "success",
@@ -299,6 +324,7 @@ export async function generateWeeklyDigest(options?: { weekStart?: string | null
       slug,
       overall_summary: null,
       category_summaries: null,
+      cover: null,
       source_stats: sourceStats,
       articles_considered: articles.length,
       status: "failed",
@@ -406,6 +432,28 @@ export async function getWeeklyDigestList(locale: Locale, limit = 52) {
   // Public pages are cached: failing keeps the last good copy instead of saving an empty one.
   if (error) throw error;
   return digestsIn(locale, (data ?? []) as WeeklyDigest[]);
+}
+
+/** The article a digest's front page is about; the first one for a digest without a headline. */
+export function leadArticleId(digest: WeeklyDigest) {
+  if (digest.cover) return digest.cover.article_id;
+  return Object.values(digest.category_summaries ?? {})[0]?.article_ids[0] ?? null;
+}
+
+/** Finished digests with the article on their front page, newest first. */
+export async function getDigestIssues(locale: Locale): Promise<WeeklyDigestIssue[]> {
+  const digests = (await getWeeklyDigestList(locale)).filter((digest) => digest.status === "success");
+  const ids = digests.map(leadArticleId).filter((id) => id !== null);
+  if (!ids.length) return digests.map((digest) => ({ digest, lead: null }));
+
+  const { data, error } = await createSupabaseServerClient()
+    .from("articles")
+    .select("id, title, url, thumbnail_url, source_id")
+    .in("id", ids);
+  if (error) throw error;
+
+  const articles = new Map((data ?? []).map((article) => [article.id, article]));
+  return digests.map((digest) => ({ digest, lead: articles.get(leadArticleId(digest)) ?? null }));
 }
 
 /** The finished digests just before and after a week. */
