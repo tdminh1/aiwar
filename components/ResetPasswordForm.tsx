@@ -7,6 +7,7 @@ import { FormEvent, useState } from "react";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { authErrorMessage } from "@/lib/auth-utils";
+import { localePath } from "@/lib/i18n";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function ResetPasswordForm({ email }: { email: string }) {
@@ -43,7 +44,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
   return (
     <main className="auth-page" lang={locale}>
       <section className="auth-brand-panel">
-        <Link href="/" className="auth-back">{t("Về AI War", "Back to AI War")}</Link>
+        <Link href={localePath("/", locale)} className="auth-back">{t("Về AI War", "Back to AI War")}</Link>
         <div>
           <span className="hero-kicker"><i /> {t("Khôi phục an toàn", "Secure recovery")}</span>
           <h1>{t("Đổi mật khẩu.", "Reset access.")}<br /><em>{t("Đọc tiếp ngay.", "Keep your signal.")}</em></h1>

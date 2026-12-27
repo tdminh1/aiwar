@@ -3,9 +3,9 @@ import Link from "next/link";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { getWeeklyDigestList } from "@/lib/digest";
 import { formatWeekRange } from "@/lib/digest-format";
-import { type Locale, translator } from "@/lib/i18n";
+import { type Locale, localePath, translator } from "@/lib/i18n";
 import { digestPath } from "@/lib/routing";
-import { absoluteUrl, breadcrumbJsonLd, DEFAULT_OG_IMAGE, SITE_NAME } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, DEFAULT_OG_IMAGE, pageAlternates, SITE_NAME } from "@/lib/seo";
 
 export function digestListMetadata(locale: Locale): Metadata {
   const t = translator(locale);
@@ -18,17 +18,17 @@ export function digestListMetadata(locale: Locale): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: "/digest" },
+    alternates: pageAlternates("/digest", locale),
     openGraph: {
       type: "website",
-      url: absoluteUrl("/digest"),
+      url: absoluteUrl(localePath("/digest", locale)),
       siteName: SITE_NAME,
       locale: t("vi_VN", "en_US"),
       title,
       description,
-      images: [absoluteUrl(DEFAULT_OG_IMAGE)],
+      images: [absoluteUrl(localePath(DEFAULT_OG_IMAGE, locale))],
     },
-    twitter: { card: "summary_large_image", title, description, images: [absoluteUrl(DEFAULT_OG_IMAGE)] },
+    twitter: { card: "summary_large_image", title, description, images: [absoluteUrl(localePath(DEFAULT_OG_IMAGE, locale))] },
   };
 }
 
@@ -38,8 +38,8 @@ export async function DigestListView({ locale }: { locale: Locale }) {
   const name = t("Tin AI hằng tuần", "Weekly AI news");
   const digests = (await getWeeklyDigestList(locale)).filter((digest) => digest.status === "success");
   const jsonLd = breadcrumbJsonLd([
-    { name: SITE_NAME, path: "/" },
-    { name, path: "/digest" },
+    { name: SITE_NAME, path: localePath("/", locale) },
+    { name, path: localePath("/digest", locale) },
   ]);
 
   return (
@@ -50,7 +50,7 @@ export async function DigestListView({ locale }: { locale: Locale }) {
       />
 
       <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href="/">AI War</Link>
+        <Link href={localePath("/", locale)}>AI War</Link>
         <span>/</span>
         <span>{name}</span>
         <LanguageSwitch />
@@ -78,7 +78,7 @@ export async function DigestListView({ locale }: { locale: Locale }) {
         ) : (
           <section className="digest-list">
             {digests.map((digest) => (
-              <Link key={digest.id} className="digest-list-item" href={digestPath(digest)}>
+              <Link key={digest.id} className="digest-list-item" href={digestPath(digest, locale)}>
                 <div className="digest-list-item-head">
                   <h2>{t("Tuần", "Week of")} {formatWeekRange(digest.week_start, digest.week_end, locale)}</h2>
                 </div>

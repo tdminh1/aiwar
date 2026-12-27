@@ -2,9 +2,9 @@ import { Bricolage_Grotesque } from "next/font/google";
 import { LandingPage } from "@/components/LandingPage";
 import { getLatestLabPosts } from "@/lib/articles";
 import { getWeeklyDigestList } from "@/lib/digest";
-import type { Locale } from "@/lib/i18n";
+import { type Locale, localePath, translator } from "@/lib/i18n";
 import { getPapers } from "@/lib/papers";
-import { absoluteUrl, organizationJsonLd, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { absoluteUrl, organizationJsonLd, SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME } from "@/lib/seo";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
@@ -21,8 +21,8 @@ export async function HomePage({ locale }: { locale: Locale }) {
       "@type": "WebSite",
       name: SITE_NAME,
       alternateName: "aiwar.site",
-      url: absoluteUrl("/"),
-      description: SITE_DESCRIPTION,
+      url: absoluteUrl(localePath("/", locale)),
+      description: translator(locale)(SITE_DESCRIPTION, SITE_DESCRIPTION_EN),
       inLanguage: locale,
     },
     organizationJsonLd(),

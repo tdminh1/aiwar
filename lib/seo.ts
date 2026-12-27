@@ -1,7 +1,11 @@
+import { type Locale, localePath } from "@/lib/i18n";
+
 export const SITE_NAME = "AI War";
 export const SITE_TAGLINE = "Tin AI và paper mới, tóm tắt bằng tiếng Việt";
 export const SITE_DESCRIPTION =
   "Theo dõi tin AI từ OpenAI, Anthropic, Google DeepMind và 10 paper AI nổi bật mỗi tuần, tóm tắt dễ hiểu bằng tiếng Việt, kèm link bài gốc.";
+export const SITE_DESCRIPTION_EN =
+  "Follow AI news from OpenAI, Anthropic, and Google DeepMind, plus ten top AI papers a week, in clear summaries with links to the originals.";
 export const DEFAULT_OG_IMAGE = "/opengraph-image";
 
 export function getSiteUrl() {
@@ -16,6 +20,19 @@ export function getSiteUrl() {
 export function absoluteUrl(path = "/") {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${getSiteUrl()}${normalizedPath}`;
+}
+
+/**
+ * Canonical address of a public page, and its versions for search engines.
+ * `path` is the Vietnamese one; `hasEnglish` is false until its text is translated.
+ */
+export function pageAlternates(path: string, locale: Locale, hasEnglish = true) {
+  return {
+    canonical: localePath(path, locale),
+    ...(hasEnglish
+      ? { languages: { vi: absoluteUrl(path), en: absoluteUrl(localePath(path, "en")), "x-default": absoluteUrl(path) } }
+      : {}),
+  };
 }
 
 export function slugify(value: string) {

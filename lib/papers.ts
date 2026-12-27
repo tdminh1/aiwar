@@ -300,12 +300,14 @@ export async function getSummarizedPapers() {
     .limit(1000);
   if (error) throw error;
 
-  return (data ?? []).map((row) => {
+  const papers = (data ?? []).map((row) => {
     const { paper_summaries: summary, ...paper } = row as unknown as Pick<Paper, "id" | "title"> & {
       paper_summaries: { generated_at: string };
     };
     return { ...paper, title: withoutLatex(paper.title), generated_at: summary.generated_at };
   });
+  const translations = await getTranslations("paper", papers);
+  return papers.map((paper) => ({ ...paper, hasEnglish: translations.has(paper.id) }));
 }
 
 /** The paper after this one in the same week's list. */

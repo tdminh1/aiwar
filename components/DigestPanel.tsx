@@ -276,7 +276,7 @@ function DigestDetail({
         </div>
       ))}
 
-      <Link className="digest-panel-full-link" href={digestPath(digest)}>
+      <Link className="digest-panel-full-link" href={digestPath(digest, locale)}>
         {t("Mở trang đầy đủ", "Open full page")}
         <ExternalLink size={12} />
       </Link>

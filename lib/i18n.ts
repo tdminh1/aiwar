@@ -3,12 +3,28 @@
 
 export type Locale = "vi" | "en";
 
-/** Also read by the rewrites in next.config.ts. */
+/** Also read by the redirect and rewrite in next.config.ts. */
 export const LOCALE_COOKIE = "locale";
 
 /** Vietnamese unless the reader chose English; search engines never choose. */
 export function toLocale(value: string | null | undefined): Locale {
   return value === "en" ? "en" : "vi";
+}
+
+// Public pages have an address per language: /digest and /en/digest. Pages behind
+// the login keep one address and follow the cookie.
+const PUBLIC_PAGES = /^\/(?:$|(?:digest|papers)(?:\/|$))/;
+
+/** Address of a public page in a language: "/digest" becomes "/en/digest". */
+export function localePath(path: string, locale: Locale) {
+  if (locale === "vi") return path;
+  return path === "/" ? "/en" : `/en${path}`;
+}
+
+/** The current public page in another language, or null when its address does not name one. */
+export function samePageIn(pathname: string, locale: Locale) {
+  const path = pathname.replace(/^\/en(?=\/|$)/, "") || "/";
+  return PUBLIC_PAGES.test(path) ? localePath(path, locale) : null;
 }
 
 export type Translate = <T>(vi: T, en: T) => T;

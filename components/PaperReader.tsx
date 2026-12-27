@@ -5,7 +5,7 @@ import { PaperArt } from "@/components/PaperArt";
 import { PaperSummary } from "@/components/PaperSummary";
 import { ReadToggle } from "@/components/ReadToggle";
 import { ReaderCloseButton } from "@/components/ReaderSheet";
-import { formatDate, type Locale, translator } from "@/lib/i18n";
+import { formatDate, type Locale, localePath, translator } from "@/lib/i18n";
 import { DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
 import { paperPath } from "@/lib/routing";
 import type { NextPaper, Paper, PaperSummary as PaperSummaryData } from "@/lib/types";
@@ -23,12 +23,12 @@ export function PaperReader({ paper, savedSummary, isRead, next, locale }: Paper
   const t = translator(locale);
   const host = new URL(paper.url).hostname.replace(/^www\./, "");
 
-  const loginPath = `/login?next=${encodeURIComponent(paperPath(paper))}`;
+  const loginPath = `/login?next=${encodeURIComponent(paperPath(paper, locale))}`;
 
   return (
     <>
       <div className="reader-bar">
-        <ReaderCloseButton home="/papers" />
+        <ReaderCloseButton home={localePath("/papers", locale)} />
         <span className="reader-bar-source">{paper.arxiv_id ? "arXiv" : host}</span>
         <div className="reader-bar-links">
           <LanguageSwitch />
@@ -117,7 +117,7 @@ export function PaperReader({ paper, savedSummary, isRead, next, locale }: Paper
 
         {next ? (
           // Replaces this paper, so closing always leads back to the list.
-          <Link className="paper-next" href={paperPath(next)} replace>
+          <Link className="paper-next" href={paperPath(next, locale)} replace>
             <PaperArt paper={next} />
             <div>
               <span>{t("Đọc tiếp", "Next")}: #{next.rank}</span>

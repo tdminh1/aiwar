@@ -1,44 +1,47 @@
 import type { MetadataRoute } from "next";
 import { getWeeklyDigestList } from "@/lib/digest";
 import { getSummarizedPapers } from "@/lib/papers";
-import { digestUrl, paperUrl } from "@/lib/routing";
-import { absoluteUrl } from "@/lib/seo";
+import { digestPath, paperPath } from "@/lib/routing";
+import { localePath } from "@/lib/i18n";
+import { absoluteUrl, pageAlternates } from "@/lib/seo";
 
 // Sitemaps are cached at build time by default; refresh so new weekly digests appear.
 export const revalidate = 3600;
 
+type Entry = Omit<MetadataRoute.Sitemap[number], "url" | "alternates">;
+
+/** A page's Vietnamese address and, once its text is translated, its English one. */
+function inBothLanguages(path: string, entry: Entry, hasEnglish = true): MetadataRoute.Sitemap {
+  const { languages } = pageAlternates(path, "vi", hasEnglish);
+  const alternates = languages ? { alternates: { languages } } : {};
+  return (hasEnglish ? (["vi", "en"] as const) : (["vi"] as const)).map((locale) => ({
+    url: absoluteUrl(localePath(path, locale)),
+    ...entry,
+    ...alternates,
+  }));
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [allDigests, papers] = await Promise.all([getWeeklyDigestList("vi"), getSummarizedPapers()]);
+  const [allDigests, papers] = await Promise.all([getWeeklyDigestList("en"), getSummarizedPapers()]);
   const digests = allDigests.filter((digest) => digest.status === "success");
 
   return [
-    {
-      url: absoluteUrl("/"),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: absoluteUrl("/digest"),
-      lastModified: digests[0]?.generated_at,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: absoluteUrl("/papers"),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    ...papers.map((paper) => ({
-      url: paperUrl(paper),
-      lastModified: paper.generated_at,
-      changeFrequency: "yearly" as const,
-      priority: 0.7,
-    })),
-    ...digests.map((digest) => ({
-      url: digestUrl(digest),
-      lastModified: digest.generated_at,
-      changeFrequency: "yearly" as const,
-      priority: 0.7,
-    })),
+    ...inBothLanguages("/", { changeFrequency: "daily", priority: 1 }),
+    ...inBothLanguages("/digest", { lastModified: digests[0]?.generated_at, changeFrequency: "weekly", priority: 0.8 }),
+    ...inBothLanguages("/papers", { changeFrequency: "weekly", priority: 0.8 }),
+    ...papers.flatMap((paper) =>
+      inBothLanguages(
+        paperPath(paper, "vi"),
+        { lastModified: paper.generated_at, changeFrequency: "yearly", priority: 0.7 },
+        paper.hasEnglish,
+      ),
+    ),
+    ...digests.flatMap((digest) =>
+      inBothLanguages(
+        digestPath(digest, "vi"),
+        { lastModified: digest.generated_at, changeFrequency: "yearly", priority: 0.7 },
+        Boolean(digest.text_locale),
+      ),
+    ),
   ];
 }

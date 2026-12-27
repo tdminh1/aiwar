@@ -7,6 +7,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { authErrorMessage, safeNextPath } from "@/lib/auth-utils";
+import { localePath } from "@/lib/i18n";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
@@ -140,7 +141,7 @@ export function LoginForm() {
   return (
     <main className="auth-page" lang={locale}>
       <section className="auth-brand-panel">
-        <Link href="/" className="auth-back"><ArrowLeft size={14} /> {t("Về AI War", "Back to AI War")}</Link>
+        <Link href={localePath("/", locale)} className="auth-back"><ArrowLeft size={14} /> {t("Về AI War", "Back to AI War")}</Link>
         <div>
           <span className="hero-kicker"><i /> {t("Dành cho thành viên", "Member intelligence")}</span>
           <h1>{t("Tin quan trọng", "Signal starts")}<br /><em>{t("ở bên trong.", "on the inside.")}</em></h1>

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// /papers is public; it stays in the matcher below so members' sessions are refreshed there too.
+// /papers and /en/papers are public; they stay in the matcher below so members' sessions are refreshed there too.
 const PROTECTED_PREFIXES = ["/feed", "/articles", "/topics", "/reset-password"];
 
 export async function proxy(request: NextRequest) {
@@ -48,5 +48,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/feed/:path*", "/articles/:path*", "/papers/:path*", "/topics/:path*", "/reset-password", "/login"],
+  matcher: ["/feed/:path*", "/articles/:path*", "/papers/:path*", "/en/papers/:path*", "/topics/:path*", "/reset-password", "/login"],
 };
