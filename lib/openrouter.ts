@@ -15,6 +15,11 @@ type ToolRequest = {
   timeoutMs: number;
 };
 
+/** A failure that another attempt may fix: an unusable answer, or a temporary error of the service. */
+export class RetryableModelError extends Error {
+  name = "RetryableModelError";
+}
+
 /** Asks the model to answer through one tool call and returns its raw arguments, still to be validated. */
 export async function requestToolOutput(request: ToolRequest) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -55,16 +60,38 @@ export async function requestToolOutput(request: ToolRequest) {
     }),
   });
 
-  const payload = (await response.json()) as {
+  const body = await response.text();
+  let payload: {
     model?: string;
-    choices?: Array<{ message?: { tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
+    choices?: Array<{ finish_reason?: string; error?: { message?: string }; message?: { tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
+    usage?: { completion_tokens?: number };
     error?: { message?: string };
   };
-  if (!response.ok) throw new Error(payload.error?.message || `OpenRouter returned ${response.status}`);
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new RetryableModelError(`OpenRouter returned ${response.status} without valid JSON.`);
+  }
 
-  const call = payload.choices?.[0]?.message?.tool_calls?.find((item) => item.function?.name === request.toolName);
-  const output = JSON.parse(call?.function?.arguments || "{}") as Record<string, unknown>;
-  return { output, model: payload.model || model };
+  const choice = payload.choices?.[0];
+  const serviceError = payload.error?.message || choice?.error?.message;
+  if (!response.ok || serviceError) {
+    const message = `OpenRouter returned ${response.status}: ${serviceError || "no message"}`;
+    const temporary = response.ok || response.status === 429 || response.status >= 500;
+    throw temporary ? new RetryableModelError(message) : new Error(message);
+  }
+
+  // How the answer ended, for the log: "length" means it was cut off.
+  const ending = `finish_reason ${choice?.finish_reason ?? "unknown"}, ${payload.usage?.completion_tokens ?? "?"} of ${request.maxTokens} tokens`;
+  const call = choice?.message?.tool_calls?.find((item) => item.function?.name === request.toolName);
+  if (!call?.function?.arguments) throw new RetryableModelError(`OpenRouter did not call ${request.toolName} (${ending}).`);
+  let output: Record<string, unknown>;
+  try {
+    output = JSON.parse(call.function.arguments);
+  } catch {
+    throw new RetryableModelError(`OpenRouter sent invalid arguments for ${request.toolName} (${ending}).`);
+  }
+  return { output, model: payload.model || model, ending };
 }
 
 // Tool-call markup the model sometimes leaks into a value, e.g. <parameter name="results">.
@@ -96,7 +123,7 @@ export function readTextList(output: Record<string, unknown>, name: string) {
     : [];
   if (!items.length) {
     const received = JSON.stringify(output[name])?.slice(0, 200) ?? "nothing";
-    throw new Error(`OpenRouter did not return "${name}" (received ${received}).`);
+    throw new RetryableModelError(`OpenRouter did not return "${name}" (received ${received}).`);
   }
   return items;
 }

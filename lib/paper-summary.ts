@@ -4,7 +4,7 @@ import { load } from "cheerio";
 import { cache } from "react";
 
 import { extractArticleText, NotEnoughContentError, readThroughReader } from "@/lib/article-summary";
-import { readTextList, requestToolOutput } from "@/lib/openrouter";
+import { readTextList, requestToolOutput, RetryableModelError } from "@/lib/openrouter";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Paper, PaperSummary } from "@/lib/types";
 
@@ -13,6 +13,10 @@ const TOOL_NAME = "emit_paper_summary";
 // Worst case (page + reader + model) has to fit the route's 60s maxDuration.
 const PAGE_TIMEOUT_MS = 8_000;
 const LLM_TIMEOUT_MS = 42_000;
+// Model work for a paper has to end this long after it was started.
+const MODEL_DEADLINE_MS = 54_000;
+// A summary usually takes 10-20s; with less time left a second attempt is pointless.
+const MIN_RETRY_MS = 18_000;
 
 const MIN_PAPER_CHARS = 3_000;
 // Long papers keep their opening (problem, method) and their end (results,
@@ -34,8 +38,6 @@ const LIMITS = { headline: 25, problem: 50, approach: 75, results: 35, limitatio
 const LENGTH_TOLERANCE = 1.2;
 const SHORTEN_TOOL_NAME = "emit_shortened_fields";
 const SHORTEN_TIMEOUT_MS = 15_000;
-// Shortening has to end this long after the paper was started, within the route's 60s.
-const SHORTEN_DEADLINE_MS = 54_000;
 
 const SUMMARY_COLUMNS = "headline, problem, approach, results, limitations, significance, basis, generated_at";
 
@@ -89,16 +91,16 @@ async function readPaper(paper: SummaryPaper): Promise<{ text: string; basis: Pa
   throw new NotEnoughContentError(`No readable text for ${paper.url}`);
 }
 
-async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary["basis"]) {
+async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary["basis"], timeoutMs: number) {
   const full = basis === "full";
   const field = (description: string) => ({ type: "string", description });
 
-  const { output, model } = await requestToolOutput({
+  const { output, model, ending } = await requestToolOutput({
     title: "AI War Paper Summary",
     toolName: TOOL_NAME,
     toolDescription: "Emit the Vietnamese reading guide for the paper.",
-    maxTokens: 3000,
-    timeoutMs: LLM_TIMEOUT_MS,
+    maxTokens: 4000,
+    timeoutMs,
     system: [
       "You explain AI research papers to Vietnamese readers of AI War who follow AI but are not researchers.",
       "Write in natural, fluent Vietnamese with a neutral, editorial tone. No marketing language, no exclamation points.",
@@ -143,7 +145,9 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
 
   const read = (name: string) => {
     const value = output[name];
-    if (typeof value !== "string" || !value.trim()) throw new Error(`OpenRouter did not return "${name}".`);
+    if (typeof value !== "string" || !value.trim()) {
+      throw new RetryableModelError(`OpenRouter did not return "${name}" (${ending}).`);
+    }
     return value.trim();
   };
   // An abstract may state no results; a full paper always has some.
@@ -246,6 +250,31 @@ export async function shortenSummary(content: SummaryContent, timeoutMs: number)
   return changed ? shortened : null;
 }
 
+/** Summarizes a paper, with one more attempt when the answer was unusable and there is time left. */
+async function summarizeWithRetry(
+  paper: SummaryPaper,
+  text: string,
+  basis: PaperSummary["basis"],
+  startedAt: number,
+) {
+  for (let attempt = 1; ; attempt++) {
+    const attemptStartedAt = Date.now();
+    try {
+      return await summarize(paper, text, basis, Math.min(LLM_TIMEOUT_MS, startedAt + MODEL_DEADLINE_MS - attemptStartedAt));
+    } catch (error) {
+      const now = Date.now();
+      const retry =
+        attempt === 1 && error instanceof RetryableModelError && startedAt + MODEL_DEADLINE_MS - now >= MIN_RETRY_MS;
+      console.error(
+        `Paper ${paper.id} summary attempt ${attempt} failed after ${now - attemptStartedAt}ms` +
+          ` (${attemptStartedAt - startedAt}ms after the paper was started, ${text.length} chars), ${retry ? "retrying" : "giving up"}:`,
+        error instanceof Error ? `${error.name}: ${error.message}` : error,
+      );
+      if (!retry) throw error;
+    }
+  }
+}
+
 /** Saved before missing results were rejected. */
 const isIncomplete = (summary: Pick<PaperSummary, "basis" | "results">) =>
   summary.basis === "full" && !summary.results.length;
@@ -289,7 +318,7 @@ export async function getOrCreatePaperSummary(paperId: string): Promise<PaperSum
   const startedAt = Date.now();
   const row = paper.data as SummaryPaper;
   const { text, basis } = await readPaper(row);
-  const { model, ...content } = await summarize(row, text, basis);
+  const { model, ...content } = await summarizeWithRetry(row, text, basis, startedAt);
   const result: PaperSummary = { ...content, basis, generated_at: new Date().toISOString() };
 
   const save = async (summary: PaperSummary) => {
@@ -301,7 +330,7 @@ export async function getOrCreatePaperSummary(paperId: string): Promise<PaperSum
 
   // Saved before shortening, so running out of time never loses a finished summary.
   await save(result);
-  const timeLeft = Math.min(SHORTEN_TIMEOUT_MS, startedAt + SHORTEN_DEADLINE_MS - Date.now());
+  const timeLeft = Math.min(SHORTEN_TIMEOUT_MS, startedAt + MODEL_DEADLINE_MS - Date.now());
   if (timeLeft < 5_000) return result;
   try {
     const shortened = await shortenSummary(content, timeLeft);
