@@ -109,7 +109,9 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
     ].join(" "),
     user: JSON.stringify({ title: paper.title, abstract: paper.abstract, text }) + `\n\nCall ${TOOL_NAME} with the reading guide.`,
     properties: {
-      headline: field("The paper's main takeaway in one Vietnamese sentence, at most 25 syllables."),
+      headline: field(
+        "The paper's main finding in one full Vietnamese sentence, at most 25 syllables: what the authors found or showed, not what the paper is about or what they built. If it is mixed, say so.",
+      ),
       problem: field("What problem the paper addresses and why it is hard, in 2 short Vietnamese sentences, at most 50 syllables in total."),
       approach: field(
         "How the authors approach it, explained simply in 3 short Vietnamese sentences, at most 75 syllables in total. Give the core idea, not every mechanism. Use an everyday comparison only if it is accurate.",
@@ -117,10 +119,10 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
       results: {
         type: "array",
         items: { type: "string" },
-        description: `${full ? "3-4" : "1-3"} Vietnamese bullet points with the main results, including the most important one where the method does not win, if any. One result per bullet in one sentence, at most 35 syllables, with its key number when the text gives one.`,
+        description: `${full ? "3-4" : "1-3"} Vietnamese bullet points with the main results, including the most important one where the method does not win, if any. One result per bullet in one sentence, at most 35 syllables, with one key number or one before-and-after pair when the text gives it. No second finding or explanation in the same bullet, except a loss or tie that has to be mentioned.`,
       },
       limitations: field(
-        "In 1-2 short Vietnamese sentences, at most 45 syllables in total, the limitations the authors state, or clear limits of what they tested. If the text gives neither, say that the text does not state any.",
+        "The one or two limitations that matter most for trusting the results, in 1-2 short Vietnamese sentences, at most 45 syllables in total. Use limitations the authors state, or clear limits of what they tested; leave out the rest. If the text gives neither, say that the text does not state any.",
       ),
       significance: field(
         "Why this could matter in practice and to whom, in 1 short Vietnamese sentence, at most 30 syllables, without going beyond what the results support.",
