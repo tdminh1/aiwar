@@ -1,7 +1,7 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { categoryName } from "@/lib/categories";
 import { getDigestNeighbors, getWeeklyDigestPageData } from "@/lib/digest";
 import { formatWeekRange } from "@/lib/digest-format";
@@ -96,10 +96,9 @@ export async function DigestView({ slug, locale }: { slug: string; locale: Local
       />
 
       <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href={localePath("/", locale)}>AI War</Link>
-        <span>/</span>
-        <Link href={localePath("/digest", locale)}>{t("Tin AI hằng tuần", "Weekly AI news")}</Link>
-        <LanguageSwitch />
+        <Link href={localePath("/digest", locale)}>
+          <ArrowLeft size={14} /> {t("Tất cả bản tin tuần", "All weekly digests")}
+        </Link>
       </nav>
 
       <article className="story-page">

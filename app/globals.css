@@ -82,6 +82,9 @@ button { font-family: inherit; cursor: pointer; }
   margin-bottom: 42px;
 }
 .detail-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--ink);
   font-weight: 700;
 }

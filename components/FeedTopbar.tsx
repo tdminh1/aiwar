@@ -22,13 +22,18 @@ const memberSections = (locale: Locale): Section[] => [
 const guestSections = (locale: Locale): Section[] => [
   { name: { vi: "Trang chủ", en: "Home" }, href: localePath("/", locale), prefixes: [] },
   { name: { vi: "Paper AI", en: "AI papers" }, href: localePath("/papers", locale), prefixes: ["/papers", "/en/papers"] },
-  { name: { vi: "Bản tin tuần", en: "Weekly digest" }, href: localePath("/digest", locale), prefixes: [] },
+  { name: { vi: "Bản tin tuần", en: "Weekly digest" }, href: localePath("/digest", locale), prefixes: ["/digest", "/en/digest"] },
 ];
 
 const isCurrent = (pathname: string, section: Section) => section.prefixes.some((prefix) => pathname.startsWith(prefix));
 
-/** `email` is null for a guest on a public page. */
-export function FeedTopbar({ email, children }: { email: string | null; children?: ReactNode }) {
+type FeedTopbarProps = {
+  /** Null for a guest on a public page; undefined while that is still being checked. */
+  email: string | null | undefined;
+  children?: ReactNode;
+};
+
+export function FeedTopbar({ email, children }: FeedTopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { locale, t } = useLocale();
@@ -51,11 +56,12 @@ export function FeedTopbar({ email, children }: { email: string | null; children
     }
   }
 
-  const sections = email === null ? guestSections(locale) : memberSections(locale);
+  const isGuest = !email;
+  const sections = isGuest ? guestSections(locale) : memberSections(locale);
 
   return (
-    <header className={`feed-topbar ${email === null ? "is-guest" : ""}`}>
-      <Link href={email === null ? localePath("/", locale) : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt={email === null ? t("AI War, trang chủ", "AI War, home") : "AI War"} /></Link>
+    <header className={`feed-topbar ${isGuest ? "is-guest" : ""}`}>
+      <Link href={isGuest ? localePath("/", locale) : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt={isGuest ? t("AI War, trang chủ", "AI War, home") : "AI War"} /></Link>
       <nav className="topbar-tabs" aria-label={t("Chuyên mục", "Sections")}>
         {sections.map((section) => (
           <Link key={section.href} href={section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
@@ -66,8 +72,8 @@ export function FeedTopbar({ email, children }: { email: string | null; children
       {children}
       <div>
         <LanguageSwitch />
-        {email === null ? (
-          <Link className="btn" href={`/login?next=${encodeURIComponent(pathname)}`}>
+        {isGuest ? (
+          <Link className="btn" style={email === undefined ? { visibility: "hidden" } : undefined} href={`/login?next=${encodeURIComponent(pathname)}`}>
             <LogIn size={13} /> {t("Đăng nhập", "Sign in")}
           </Link>
         ) : (
