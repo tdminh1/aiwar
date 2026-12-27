@@ -2,7 +2,7 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-sonnet-5";
+const MODEL = "claude-opus-4-8";
 
 type ToolRequest = {
   toolName: string;
