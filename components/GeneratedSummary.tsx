@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 import { loginPathForCurrentPage } from "@/lib/auth-utils";
 
 type Status = "loading" | "ready" | "unavailable" | "error";
@@ -10,11 +11,17 @@ const WRITING_AFTER_MS = 2_500;
 const SLOW_AFTER_MS = 25_000;
 
 function SummaryLoading() {
-  const [label, setLabel] = useState("Đang đọc bài gốc");
+  const { t } = useLocale();
+  const [stage, setStage] = useState<"reading" | "writing" | "slow">("reading");
+  const label = {
+    reading: t("Đang đọc bài gốc", "Reading the original"),
+    writing: t("Đang viết tóm tắt tiếng Việt", "Writing the summary"),
+    slow: t("Bài này cần thêm chút thời gian", "This one needs a little more time"),
+  }[stage];
 
   useEffect(() => {
-    const writing = setTimeout(() => setLabel("Đang viết tóm tắt tiếng Việt"), WRITING_AFTER_MS);
-    const slow = setTimeout(() => setLabel("Bài này cần thêm chút thời gian"), SLOW_AFTER_MS);
+    const writing = setTimeout(() => setStage("writing"), WRITING_AFTER_MS);
+    const slow = setTimeout(() => setStage("slow"), SLOW_AFTER_MS);
     return () => {
       clearTimeout(writing);
       clearTimeout(slow);
@@ -34,7 +41,10 @@ function SummaryLoading() {
           <p className="summary-loading-label" role="status">
             <span key={label}>{label}</span>
           </p>
-          <p className="summary-loading-hint">Thường mất dưới một phút. Lần sau mở lại sẽ có ngay.</p>
+          <p className="summary-loading-hint">{t(
+              "Thường mất dưới một phút. Lần sau mở lại sẽ có ngay.",
+              "Usually takes under a minute. Next time it opens right away.",
+            )}</p>
         </div>
       </div>
       <div className="summary-loading-lines" aria-hidden="true">
@@ -56,15 +66,16 @@ type GeneratedSummaryProps<T> = {
   children: (summary: T) => ReactNode;
 };
 
-/** A Vietnamese summary that is written the first time someone opens its page. */
+/** A summary in the reader's language that is written the first time someone opens its page. */
 export function GeneratedSummary<T>({ endpoint, initial, title, unavailable, children }: GeneratedSummaryProps<T>) {
+  const { locale, t } = useLocale();
   const [summary, setSummary] = useState(initial);
   const [status, setStatus] = useState<Status>(initial ? "ready" : "loading");
   const requested = useRef(Boolean(initial));
 
   const request = useCallback(async () => {
     try {
-      const response = await fetch(endpoint, { method: "POST" });
+      const response = await fetch(`${endpoint}?lang=${locale}`, { method: "POST" });
       if (response.status === 401) {
         window.location.assign(loginPathForCurrentPage());
         return;
@@ -81,7 +92,7 @@ export function GeneratedSummary<T>({ endpoint, initial, title, unavailable, chi
     } catch {
       setStatus("error");
     }
-  }, [endpoint]);
+  }, [endpoint, locale]);
 
   useEffect(() => {
     if (requested.current) return;
@@ -90,7 +101,7 @@ export function GeneratedSummary<T>({ endpoint, initial, title, unavailable, chi
   }, [request]);
 
   return (
-    <section className="story-section" lang="vi" aria-busy={status === "loading"}>
+    <section className="story-section" lang={locale} aria-busy={status === "loading"}>
       <h2>{title}</h2>
 
       {status === "loading" ? (
@@ -101,7 +112,7 @@ export function GeneratedSummary<T>({ endpoint, initial, title, unavailable, chi
 
       {status === "error" ? (
         <div className="article-summary-error" role="alert">
-          <p>Chưa tạo được tóm tắt.</p>
+          <p>{t("Chưa tạo được tóm tắt.", "Could not create the summary.")}</p>
           <button
             type="button"
             className="btn"
@@ -110,7 +121,7 @@ export function GeneratedSummary<T>({ endpoint, initial, title, unavailable, chi
               void request();
             }}
           >
-            Thử lại
+            {t("Thử lại", "Try again")}
           </button>
         </div>
       ) : null}

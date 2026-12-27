@@ -3,9 +3,11 @@ import "server-only";
 import { load } from "cheerio";
 import { cache } from "react";
 
-import { extractArticleText, NotEnoughContentError, readThroughReader } from "@/lib/article-summary";
+import { extractArticleText, NotEnoughContentError, readThroughReader, translationTimeout } from "@/lib/article-summary";
 import { readTextList, requestToolOutput, RetryableModelError } from "@/lib/claude";
+import type { Locale } from "@/lib/i18n";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
+import { getOrCreateTranslation, getTranslations } from "@/lib/translations";
 import type { Paper, PaperSummary } from "@/lib/types";
 
 const TOOL_NAME = "emit_paper_summary";
@@ -282,8 +284,17 @@ function needsRetry(summary: PaperSummary) {
   return summary.basis === "abstract" && Date.now() - new Date(summary.generated_at).getTime() > ABSTRACT_RETRY_MS;
 }
 
-/** Saved summary for server rendering. Never generates; null when there is none to show yet. */
-export const getSavedPaperSummary = cache(async (paperId: string): Promise<PaperSummary | null> => {
+const translatedFields = ({ headline, problem, approach, results, limitations, significance }: PaperSummary): SummaryContent => ({
+  headline,
+  problem,
+  approach,
+  results,
+  limitations,
+  significance,
+});
+
+/** Saved summary for server rendering. Never generates; null when there is none in this language yet. */
+export const getSavedPaperSummary = cache(async (paperId: string, locale: Locale): Promise<PaperSummary | null> => {
   if (!hasSupabaseServerEnv()) return null;
 
   const { data, error } = await createSupabaseServerClient()
@@ -294,7 +305,12 @@ export const getSavedPaperSummary = cache(async (paperId: string): Promise<Paper
 
   if (error || !data) return null;
   const summary = data as PaperSummary;
-  return needsRetry(summary) ? null : summary;
+  if (needsRetry(summary)) return null;
+  if (locale === "vi") return summary;
+
+  const source = { id: paperId, generated_at: summary.generated_at };
+  const english = (await getTranslations<SummaryContent>("paper", [source])).get(paperId);
+  return english ? { ...summary, ...english } : null;
 });
 
 /** Returns a paper's summary, generating and saving it on first use. Null for an unknown paper. */
@@ -340,6 +356,23 @@ export async function getOrCreatePaperSummary(paperId: string): Promise<PaperSum
     console.error(`Could not shorten the summary of paper ${paperId}:`, error);
     return result;
   }
+}
+
+/** The same summary in English, translated on first use. */
+export async function getOrCreateEnglishPaperSummary(paperId: string): Promise<PaperSummary | null> {
+  const startedAt = Date.now();
+  const summary = await getOrCreatePaperSummary(paperId);
+  if (!summary) return null;
+
+  const { data } = await createSupabaseServerClient().from("papers").select("title").eq("id", paperId).maybeSingle();
+  const english = await getOrCreateTranslation(
+    "paper",
+    { id: paperId, generated_at: summary.generated_at },
+    translatedFields(summary),
+    data?.title ?? "",
+    translationTimeout(startedAt),
+  );
+  return { ...summary, ...english };
 }
 
 /** Summarizes a few papers of the newest week; the next crawl picks up the rest. */

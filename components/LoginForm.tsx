@@ -4,20 +4,28 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { useLocale } from "@/components/LocaleProvider";
 import { authErrorMessage, safeNextPath } from "@/lib/auth-utils";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { locale, t } = useLocale();
   const initialError = useMemo(() => {
     const value = searchParams.get("error");
     if (value === "confirmation_failed" || value === "reset_link_invalid") {
-      return "That email link is invalid or has expired. Request a new email below.";
+      return t(
+        "Link trong email không hợp lệ hoặc đã hết hạn. Hãy yêu cầu email mới ở bên dưới.",
+        "That email link is invalid or has expired. Request a new email below.",
+      );
     }
-    if (value === "session_expired") return "Your session expired. Sign in again to continue.";
+    if (value === "session_expired") {
+      return t("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.", "Your session expired. Sign in again to continue.");
+    }
     return "";
-  }, [searchParams]);
+  }, [searchParams, t]);
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
   );
@@ -28,7 +36,9 @@ export function LoginForm() {
   const [isResending, setIsResending] = useState(false);
   const [canResend, setCanResend] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState(initialError);
+  // The error from the address shows until the reader does something.
+  const [ownError, setError] = useState<string | null>(null);
+  const error = ownError ?? initialError;
   const nextPath = useMemo(() => {
     return safeNextPath(searchParams.get("next"));
   }, [searchParams]);
@@ -67,7 +77,10 @@ export function LoginForm() {
           redirectTo: recoveryCallbackUrl(),
         });
         if (authError) throw authError;
-        setMessage("Password reset email sent. Open the link in that email to continue.");
+        setMessage(t(
+            "Đã gửi email đặt lại mật khẩu. Hãy mở link trong email để tiếp tục.",
+            "Password reset email sent. Open the link in that email to continue.",
+          ));
         return;
       }
 
@@ -81,13 +94,16 @@ export function LoginForm() {
         router.replace(nextPath);
         router.refresh();
       } else {
-        setMessage("Account created. Check your email to confirm, then sign in.");
+        setMessage(t(
+            "Đã tạo tài khoản. Hãy xác nhận qua email rồi đăng nhập.",
+            "Account created. Check your email to confirm, then sign in.",
+          ));
         setCanResend(true);
         setMode("signin");
       }
     } catch (authError) {
       const action = mode === "signin" ? "sign-in" : mode === "signup" ? "sign-up" : "reset";
-      setError(authErrorMessage(authError, action));
+      setError(authErrorMessage(authError, action, locale));
     } finally {
       setIsLoading(false);
     }
@@ -106,9 +122,9 @@ export function LoginForm() {
         options: { emailRedirectTo: confirmationCallbackUrl() },
       });
       if (authError) throw authError;
-      setMessage("A new confirmation email has been sent.");
+      setMessage(t("Đã gửi lại email xác nhận.", "A new confirmation email has been sent."));
     } catch (authError) {
-      setError(authErrorMessage(authError, "resend"));
+      setError(authErrorMessage(authError, "resend", locale));
     } finally {
       setIsResending(false);
     }
@@ -122,30 +138,40 @@ export function LoginForm() {
   }
 
   return (
-    <main className="auth-page" lang="en">
+    <main className="auth-page" lang={locale}>
       <section className="auth-brand-panel">
-        <Link href="/" className="auth-back"><ArrowLeft size={14} /> Back to AI War</Link>
+        <Link href="/" className="auth-back"><ArrowLeft size={14} /> {t("Về AI War", "Back to AI War")}</Link>
         <div>
-          <span className="hero-kicker"><i /> Member intelligence</span>
-          <h1>Signal starts<br /><em>on the inside.</em></h1>
-          <p>Sign in to access the live frontier AI feed, filters, topics, and primary-source links.</p>
+          <span className="hero-kicker"><i /> {t("Dành cho thành viên", "Member intelligence")}</span>
+          <h1>{t("Tin quan trọng", "Signal starts")}<br /><em>{t("ở bên trong.", "on the inside.")}</em></h1>
+          <p>
+            {t(
+              "Đăng nhập để xem tin mới từ các lab AI, bộ lọc, chủ đề và link bài gốc.",
+              "Sign in to access the live frontier AI feed, filters, topics, and primary-source links.",
+            )}
+          </p>
         </div>
-        <span className="auth-secure"><LockKeyhole size={13} /> Secured by Supabase Auth</span>
+        <span className="auth-secure"><LockKeyhole size={13} /> {t("Bảo mật bởi Supabase Auth", "Secured by Supabase Auth")}</span>
       </section>
 
       <section className="auth-form-panel">
+        <LanguageSwitch />
         <form className="auth-form" onSubmit={submit}>
           <img src="/assets/aiwar-logo-mark.png" alt="AI War" />
           <div>
             <span className="landing-eyebrow">
-              {mode === "signin" ? "Welcome back" : mode === "signup" ? "New member" : "Account recovery"}
+              {mode === "signin"
+                ? t("Chào mừng trở lại", "Welcome back")
+                : mode === "signup"
+                  ? t("Thành viên mới", "New member")
+                  : t("Khôi phục tài khoản", "Account recovery")}
             </span>
             <h2>
               {mode === "signin"
-                ? "Enter the intelligence feed"
+                ? t("Đăng nhập để đọc tin", "Enter the intelligence feed")
                 : mode === "signup"
-                  ? "Create your AI War account"
-                  : "Reset your password"}
+                  ? t("Tạo tài khoản AI War", "Create your AI War account")
+                  : t("Đặt lại mật khẩu", "Reset your password")}
             </h2>
           </div>
 
@@ -156,9 +182,9 @@ export function LoginForm() {
           {mode !== "forgot" ? (
             <label>
               <span className="auth-label-row">
-                Password
+                {t("Mật khẩu", "Password")}
                 {mode === "signin" ? (
-                  <button type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>
+                  <button type="button" onClick={() => changeMode("forgot")}>{t("Quên mật khẩu?", "Forgot password?")}</button>
                 ) : null}
               </span>
               <div className="password-field">
@@ -169,9 +195,9 @@ export function LoginForm() {
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   required
                   minLength={6}
-                  placeholder="At least 6 characters"
+                  placeholder={t("Ít nhất 6 ký tự", "At least 6 characters")}
                 />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>
+                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}>
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
@@ -182,25 +208,29 @@ export function LoginForm() {
           {message ? <p className="auth-message success" role="status">{message}</p> : null}
           {canResend ? (
             <button className="auth-inline-action" type="button" onClick={resendConfirmation} disabled={isResending}>
-              {isResending ? "Sending..." : "Resend confirmation email"}
+              {isResending ? t("Đang gửi...", "Sending...") : t("Gửi lại email xác nhận", "Resend confirmation email")}
             </button>
           ) : null}
 
           <button className="auth-submit" type="submit" disabled={isLoading}>
             {isLoading
-              ? "Please wait..."
+              ? t("Vui lòng đợi...", "Please wait...")
               : mode === "signin"
-                ? "Sign in"
+                ? t("Đăng nhập", "Sign in")
                 : mode === "signup"
-                  ? "Create account"
-                  : "Send reset email"}
+                  ? t("Tạo tài khoản", "Create account")
+                  : t("Gửi email đặt lại", "Send reset email")}
             {!isLoading ? <ArrowRight size={16} /> : null}
           </button>
 
           <p className="auth-switch">
-            {mode === "signin" ? "No account yet?" : mode === "signup" ? "Already have an account?" : "Remembered your password?"}{" "}
+            {mode === "signin"
+              ? t("Chưa có tài khoản?", "No account yet?")
+              : mode === "signup"
+                ? t("Đã có tài khoản?", "Already have an account?")
+                : t("Đã nhớ mật khẩu?", "Remembered your password?")}{" "}
             <button type="button" onClick={() => changeMode(mode === "signin" ? "signup" : "signin")}>
-              {mode === "signin" ? "Create one" : "Sign in"}
+              {mode === "signin" ? t("Tạo tài khoản", "Create one") : t("Đăng nhập", "Sign in")}
             </button>
           </p>
         </form>

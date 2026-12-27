@@ -1,15 +1,16 @@
+import type { Locale } from "@/lib/i18n";
 import type { Paper } from "@/lib/types";
 
 export type PaperTopic = "team" | "memory" | "improve" | "safety" | "harness" | "training" | "model";
 
-export const PAPER_TOPIC_NAMES: Record<PaperTopic, string> = {
-  team: "Nhiều agent",
-  memory: "Bộ nhớ và ngữ cảnh",
-  improve: "Tự cải tiến",
-  safety: "An toàn AI",
-  harness: "Harness và lập trình",
-  training: "Huấn luyện",
-  model: "Mô hình và phương pháp",
+export const PAPER_TOPIC_NAMES: Record<PaperTopic, Record<Locale, string>> = {
+  team: { vi: "Nhiều agent", en: "Multi-agent" },
+  memory: { vi: "Bộ nhớ và ngữ cảnh", en: "Memory and context" },
+  improve: { vi: "Tự cải tiến", en: "Self-improvement" },
+  safety: { vi: "An toàn AI", en: "AI safety" },
+  harness: { vi: "Harness và lập trình", en: "Harness and coding" },
+  training: { vi: "Huấn luyện", en: "Training" },
+  model: { vi: "Mô hình và phương pháp", en: "Models and methods" },
 };
 
 // The first match wins, so narrow subjects come before broad ones.

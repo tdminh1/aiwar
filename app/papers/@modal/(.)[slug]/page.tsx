@@ -4,6 +4,7 @@ import { isArticleRead } from "@/lib/article-reads";
 import { getSavedPaperSummary } from "@/lib/paper-summary";
 import { getNextPaper, getPaper } from "@/lib/papers";
 import { paperIdFromSlug } from "@/lib/routing";
+import { getLocale } from "@/lib/locale";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 
 // Shown over the list when a paper is opened from it. Reloading or sharing the
@@ -12,14 +13,14 @@ export default async function PaperSheetPage({ params }: { params: Promise<{ slu
   const id = paperIdFromSlug((await params).slug);
   if (!id) notFound();
 
-  const user = await getAuthenticatedUser();
+  const [user, locale] = await Promise.all([getAuthenticatedUser(), getLocale()]);
   const [paper, savedSummary, isRead, next] = await Promise.all([
     getPaper(id),
-    getSavedPaperSummary(id),
+    getSavedPaperSummary(id, locale),
     user ? isArticleRead(user.id, id, "papers") : null,
-    getNextPaper(id),
+    getNextPaper(id, locale),
   ]);
   if (!paper) notFound();
 
-  return <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} next={next} />;
+  return <PaperReader paper={paper} savedSummary={savedSummary} isRead={isRead} next={next} locale={locale} />;
 }

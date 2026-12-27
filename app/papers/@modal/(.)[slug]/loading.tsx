@@ -2,7 +2,7 @@ import { ReaderCloseButton } from "@/components/ReaderSheet";
 
 export default function PaperSheetLoading() {
   return (
-    <div aria-busy="true" aria-label="Loading paper">
+    <div aria-busy="true">
       <div className="reader-bar">
         <ReaderCloseButton home="/papers" />
       </div>

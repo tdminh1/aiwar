@@ -219,6 +219,18 @@ create table if not exists paper_reads (
 
 create index if not exists paper_reads_paper_id_idx on paper_reads(paper_id);
 
+-- English versions of the Vietnamese summaries above (lib/translations.ts).
+create table if not exists summary_translations (
+  kind text not null check (kind in ('article', 'paper', 'digest')),
+  source_id uuid not null,
+  content jsonb not null,
+  -- generated_at of the Vietnamese summary; a newer one makes this row outdated.
+  source_generated_at timestamptz not null,
+  model text,
+  created_at timestamptz not null default now(),
+  primary key (kind, source_id)
+);
+
 -- Browser clients authenticate through Supabase Auth, but all application data
 -- is served by protected Next.js routes. Keep direct anon/authenticated access
 -- closed even if the default Supabase grants change.
@@ -237,6 +249,7 @@ alter table article_reads enable row level security;
 alter table papers enable row level security;
 alter table paper_summaries enable row level security;
 alter table paper_reads enable row level security;
+alter table summary_translations enable row level security;
 
 create or replace view most_read_articles as
 select
@@ -254,3 +267,4 @@ grant select, insert, update, delete on table article_reads to service_role;
 grant select, insert, update, delete on table papers to service_role;
 grant select, insert, update, delete on table paper_summaries to service_role;
 grant select, insert, update, delete on table paper_reads to service_role;
+grant select, insert, update, delete on table summary_translations to service_role;

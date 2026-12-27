@@ -13,7 +13,7 @@ export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const id = paperIdFromSlug((await params).slug);
-  const [paper, summary] = await Promise.all([getPaper(id), id ? getSavedPaperSummary(id) : null]);
+  const [paper, summary] = await Promise.all([getPaper(id), id ? getSavedPaperSummary(id, "vi") : null]);
   const title = compactText(summary?.headline ?? paper?.title ?? "Paper AI nổi bật mỗi tuần", 230);
 
   return new ImageResponse(

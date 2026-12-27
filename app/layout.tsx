@@ -58,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // Public pages are in Vietnamese; the member and account pages mark themselves as English.
+    // Vietnamese by default; LocaleProvider changes it for readers who chose English.
     <html lang="vi">
       <body>{children}</body>
     </html>

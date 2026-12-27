@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getWeeklyDigestPageData } from "@/lib/digest";
-import { formatDigestWeekVi } from "@/lib/digest-format";
+import { formatWeekRange } from "@/lib/digest-format";
 import { SITE_NAME } from "@/lib/seo";
 
 export const size = {
@@ -12,8 +12,8 @@ export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const data = await getWeeklyDigestPageData(slug);
-  const title = data ? `Tin AI tuần ${formatDigestWeekVi(data.digest.week_start, data.digest.week_end)}` : "Tin AI hằng tuần";
+  const data = await getWeeklyDigestPageData(slug, "vi");
+  const title = data ? `Tin AI tuần ${formatWeekRange(data.digest.week_start, data.digest.week_end, "vi")}` : "Tin AI hằng tuần";
 
   return new ImageResponse(
     (

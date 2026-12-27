@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 import { SafeImage } from "@/components/SafeImage";
 import type { Article, Source } from "@/lib/types";
 
@@ -58,6 +59,7 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
  * Scrolling back up sends them back; clicking one returns to it.
  */
 export function FeedTrail({ articles, sources, layoutKey }: FeedTrailProps) {
+  const { t } = useLocale();
   const [trail, setTrail] = useState<Trail>({ passed: [], max: MAX_CHIPS });
   const navRef = useRef<HTMLElement>(null);
   const passedRef = useRef<string[]>([]);
@@ -177,13 +179,13 @@ export function FeedTrail({ articles, sources, layoutKey }: FeedTrailProps) {
   const hidden = trail.passed.length - visible.length;
 
   return (
-    <nav ref={navRef} className="feed-trail" aria-label="Articles you scrolled past">
+    <nav ref={navRef} className="feed-trail" aria-label={t("Bài viết đã lướt qua", "Articles you scrolled past")}>
       {hidden > 0 ? (
         <button
           type="button"
           className="feed-trail-more"
           onClick={() => scrollPage(0)}
-          aria-label={`${hidden} earlier articles. Back to top`}
+          aria-label={t(`${hidden} bài trước đó. Về đầu trang`, `${hidden} earlier articles. Back to top`)}
         >
           +{hidden}
         </button>
@@ -194,7 +196,7 @@ export function FeedTrail({ articles, sources, layoutKey }: FeedTrailProps) {
           type="button"
           className="feed-trail-item"
           onClick={() => scrollToArticle(article.id)}
-          aria-label={`Back to ${article.title}`}
+          aria-label={t(`Quay lại bài ${article.title}`, `Back to ${article.title}`)}
         >
           <span className="feed-trail-chip" data-trail-article={article.id}>
             {article.thumbnail_url ? (

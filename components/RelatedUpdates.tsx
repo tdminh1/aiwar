@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { SafeImage } from "@/components/SafeImage";
+import { formatDate, type Locale, translator } from "@/lib/i18n";
 import { articlePath, topicPath } from "@/lib/routing";
 import type { Article, Source, Topic } from "@/lib/types";
 
@@ -10,19 +11,21 @@ type RelatedUpdatesProps = {
   sources: Pick<Source, "id" | "name" | "logo_path">[];
   /** In the sheet, X already leads back to the feed and articles swap in place. */
   inSheet: boolean;
+  locale: Locale;
 };
 
 /** Where to go next at the end of an article: topics, then a compact grid of related articles. */
-export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUpdatesProps) {
+export function RelatedUpdates({ articles, topics, sources, inSheet, locale }: RelatedUpdatesProps) {
+  const t = translator(locale);
   if (!articles.length && !topics.length) return null;
 
   return (
     <section className="story-section" aria-labelledby="related-updates">
       <div className="related-head">
-        <h2 id="related-updates">Related updates</h2>
+        <h2 id="related-updates">{t("Tin liên quan", "Related updates")}</h2>
         {inSheet ? null : (
           <Link href="/feed">
-            All articles
+            {t("Tất cả bài viết", "All articles")}
             <ArrowRight size={14} />
           </Link>
         )}
@@ -30,7 +33,7 @@ export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUp
 
       {topics.length ? (
         <div className="topic-chip-row related-topics">
-          <span>Topics</span>
+          <span>{t("Chủ đề", "Topics")}</span>
           {topics.map((topic) => (
             <Link key={topic.id} className="topic-chip" href={topicPath(topic)}>
               {topic.name}
@@ -57,12 +60,12 @@ export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUp
                     )}
                   </span>
                   <span className="related-card-body">
-                    <strong>{article.title}</strong>
+                    <strong lang="en">{article.title}</strong>
                     <span className="related-card-meta">
                       <img src={logo} alt="" />
-                      {source?.name || article.source_domain || "AI source"}
+                      {source?.name || article.source_domain || t("Nguồn AI", "AI source")}
                       <span aria-hidden="true">·</span>
-                      <time dateTime={date}>{formatShortDate(date)}</time>
+                      <time dateTime={date}>{formatDate(date, locale, { year: false, timeZone: "UTC" })}</time>
                     </span>
                   </span>
                 </Link>
@@ -73,8 +76,4 @@ export function RelatedUpdates({ articles, topics, sources, inSheet }: RelatedUp
       ) : null}
     </section>
   );
-}
-
-function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(value));
 }

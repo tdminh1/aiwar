@@ -10,6 +10,9 @@ import {
   topicSummary,
   topicUrl,
 } from "@/lib/articles";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { formatDate, translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import { breadcrumbJsonLd, compactText, organizationJsonLd, SITE_NAME } from "@/lib/seo";
 
 type TopicPageProps = {
@@ -17,8 +20,6 @@ type TopicPageProps = {
     slug: string;
   }>;
 };
-
-export const revalidate = 300;
 
 export async function generateMetadata({ params }: TopicPageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -59,6 +60,8 @@ export async function generateMetadata({ params }: TopicPageProps): Promise<Meta
 }
 
 export default async function TopicPage({ params }: TopicPageProps) {
+  const locale = await getLocale();
+  const t = translator(locale);
   const { slug } = await params;
   const data = await getTopicPageData(slug);
   if (!data) notFound();
@@ -74,36 +77,37 @@ export default async function TopicPage({ params }: TopicPageProps) {
   ];
 
   return (
-    <main className="detail-shell" lang="en">
+    <main className="detail-shell" lang={locale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href="/feed">AI War feed</Link>
+        <Link href="/feed">{t("Feed AI War", "AI War feed")}</Link>
         <span>/</span>
-        <span>Topic</span>
+        <span>{t("Chủ đề", "Topic")}</span>
+        <LanguageSwitch />
       </nav>
 
       <article className="story-page topic-page">
         <header className="story-header">
           <div className="article-meta detail-meta">
-            <span>{data.articles.length} tracked updates</span>
+            <span>{data.articles.length} {t("tin đang theo dõi", "tracked updates")}</span>
             {data.latestUpdate ? (
               <>
                 <span className="dot-sep">·</span>
-                <span>latest {formatDate(data.latestUpdate)}</span>
+                <span>{t("mới nhất", "latest")} {formatDate(data.latestUpdate, locale)}</span>
               </>
             ) : null}
           </div>
           <h1>{data.topic.name}</h1>
-          <p className="story-dek">{data.topic.summary || topicSummary(data)}</p>
+          <p className="story-dek" lang={data.topic.summary ? "en" : undefined}>{data.topic.summary || topicSummary(data, locale)}</p>
         </header>
 
         <section className="story-section">
-          <h2>Key Points</h2>
-          <ul className="story-list">
+          <h2>{t("Điểm chính", "Key Points")}</h2>
+          <ul className="story-list" lang="en">
             {topicKeyPoints(data).map((point) => (
               <li key={point}>{point}</li>
             ))}
@@ -111,25 +115,25 @@ export default async function TopicPage({ params }: TopicPageProps) {
         </section>
 
         <section className="story-section">
-          <h2>Timeline</h2>
+          <h2>{t("Dòng thời gian", "Timeline")}</h2>
           <div className="timeline-list">
             {data.articles.slice(0, 12).map((article) => (
               <Link key={article.id} className="timeline-item" href={articlePath(article)}>
-                <time dateTime={article.published_at || article.created_at}>{formatDate(article.published_at || article.created_at)}</time>
-                <strong>{article.title}</strong>
-                <span>{article.source_domain || article.author || "AI source"}</span>
+                <time dateTime={article.published_at || article.created_at}>{formatDate(article.published_at || article.created_at, locale)}</time>
+                <strong lang="en">{article.title}</strong>
+                <span>{article.source_domain || article.author || t("Nguồn AI", "AI source")}</span>
               </Link>
             ))}
           </div>
         </section>
 
         <section className="story-section">
-          <h2>Related Articles</h2>
+          <h2>{t("Bài viết liên quan", "Related Articles")}</h2>
           <div className="related-list">
             {data.articles.map((article) => (
               <Link key={article.id} className="related-item" href={articlePath(article)}>
-                <span>{article.source_domain || article.author || "AI source"}</span>
-                <strong>{article.title}</strong>
+                <span>{article.source_domain || article.author || t("Nguồn AI", "AI source")}</span>
+                <strong lang="en">{article.title}</strong>
               </Link>
             ))}
           </div>
@@ -137,7 +141,7 @@ export default async function TopicPage({ params }: TopicPageProps) {
 
         {data.relatedTopics.length ? (
           <section className="story-section">
-            <h2>Related Topics</h2>
+            <h2>{t("Chủ đề liên quan", "Related Topics")}</h2>
             <div className="topic-chip-row">
               {data.relatedTopics.map((topic) => (
                 <Link key={topic.id} className="topic-chip" href={topicPath(topic)}>
@@ -150,9 +154,4 @@ export default async function TopicPage({ params }: TopicPageProps) {
       </article>
     </main>
   );
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
 }

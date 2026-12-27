@@ -63,7 +63,7 @@ The app exposes a protected `/api/crawl` endpoint for scheduled crawlers.
 
 Set `CRON_SECRET` in both `.env.local` and Vercel Production environment variables. The API route rejects requests without `Authorization: Bearer <CRON_SECRET>`.
 
-The production project currently uses an external scheduler that calls `/api/crawl` approximately every two hours with the bearer token. Keep the scheduler and Vercel `CRON_SECRET` values identical.
+The production project currently uses an external scheduler ([cron-job.org](https://console.cron-job.org/)) that calls `/api/crawl` every 30 minutes with the bearer token. Keep the scheduler and Vercel `CRON_SECRET` values identical.
 
 Run the crawler manually with:
 
@@ -107,6 +107,14 @@ npm run add:x-quote -- https://x.com/handle/status/1234567890
 
 The quote wall itself also has an add form — a "+" button next to "AI Voices on X" — but it only renders, and `POST /api/x-quotes/manual` only accepts requests, for a signed-in user whose email is in `ADMIN_EMAILS` (comma-separated, see [`lib/admin.ts`](./lib/admin.ts)). Everyone else signed in can view the quote wall but not post to it. This is a separate, session-based check from the `CRON_SECRET` bearer-token routes above, which stay open to anyone holding that secret (operator/automation use, not tied to a specific account).
 
+## Languages
+
+The interface is in Vietnamese (default) or English, chosen with the VI / EN switch and kept in the `locale` cookie. Addresses are the same in both languages, and search engines, which send no cookie, see the Vietnamese pages.
+
+- Write both texts where they are used: `t("Đăng nhập", "Sign in")`, with `t` from `useLocale()` in client components or `translator(await getLocale())` on the server (see [`lib/i18n.ts`](./lib/i18n.ts)).
+- `/`, `/login`, and `/digest*` are cached for everyone, so they cannot read the cookie. Their English copies live in `app/en`, and the rewrites in `next.config.ts` serve them.
+- Summaries are written in Vietnamese and translated into English with Claude, then saved in `summary_translations`. Articles and papers are translated when a member first opens them in English; weekly digests, two at a time after each `/api/crawl`. Run `supabase/20261227_summary_translations.sql` once before deploying; without it everything else works, but no English summary can be created.
+
 ## Article summaries
 
 Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it with Claude (same `ANTHROPIC_API_KEY` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
@@ -132,7 +140,7 @@ curl -X POST "https://your-deployment/api/digest/generate" \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-Unlike `/api/crawl` (which needs every-two-hours frequency, beyond what Vercel's Hobby-plan Cron allows, hence the external scheduler above), a weekly cadence fits Vercel's native Cron Jobs directly. `vercel.json` registers one:
+Unlike `/api/crawl` (which runs every 30 minutes, beyond what Vercel's Hobby-plan Cron allows, hence the external scheduler above), a weekly cadence fits Vercel's native Cron Jobs directly. `vercel.json` registers one:
 
 ```json
 {

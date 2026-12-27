@@ -147,10 +147,6 @@ button { font-family: inherit; cursor: pointer; }
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
 }
-.reader-bar > .btn {
-  justify-self: end;
-  white-space: nowrap;
-}
 .reader-close {
   display: grid;
   place-items: center;
@@ -193,6 +189,11 @@ button { font-family: inherit; cursor: pointer; }
   .reader-sheet { padding: 10px 0 0; }
   .reader-bar { grid-template-columns: auto 1fr auto; }
   .reader-bar-source { justify-self: center; }
+}
+@media (max-width: 480px) {
+  /* The buttons need the room; the page itself names the source. */
+  .reader-bar { grid-template-columns: auto 1fr; }
+  .reader-bar-source { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reader-panel,
@@ -1906,6 +1907,47 @@ button { font-family: inherit; cursor: pointer; }
   text-transform: uppercase;
 }
 
+/* VI / EN, in the header of every page (components/LanguageSwitch.tsx). */
+.lang-switch {
+  flex-shrink: 0;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+.lang-switch[aria-busy="true"] { opacity: 0.6; }
+.lang-switch button,
+.feed-topbar .lang-switch button {
+  min-width: 30px;
+  min-height: 26px;
+  justify-content: center;
+  padding: 0 7px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 700;
+}
+.lang-switch button:hover { color: var(--ink); }
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 1px;
+}
+.lang-switch button[aria-pressed="true"],
+.feed-topbar .lang-switch button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+.detail-nav .lang-switch { margin-left: auto; }
+.auth-form-panel > .lang-switch {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+}
+
 /* Auth */
 .auth-page {
   min-height: 100vh;
@@ -1970,6 +2012,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .auth-form-panel {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 48px;
@@ -3190,8 +3233,8 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 600;
 }
 .landing-links a:hover { color: var(--ember-hover); }
+.landing-actions { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .landing-signin {
-  justify-self: end;
   padding: 9px 16px;
   border: 1px solid var(--ink);
   border-radius: 8px;

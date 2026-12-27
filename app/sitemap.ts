@@ -8,7 +8,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [allDigests, papers] = await Promise.all([getWeeklyDigestList(), getSummarizedPapers()]);
+  const [allDigests, papers] = await Promise.all([getWeeklyDigestList("vi"), getSummarizedPapers()]);
   const digests = allDigests.filter((digest) => digest.status === "success");
 
   return [

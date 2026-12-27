@@ -1,6 +1,6 @@
 export default function FeedLoading() {
   return (
-    <main className="feed-app feed-loading" aria-busy="true" aria-label="Loading intelligence feed">
+    <main className="feed-app feed-loading" aria-busy="true">
       <header className="feed-topbar">
         <div className="skeleton skeleton-logo" />
         <div className="skeleton skeleton-account" />
