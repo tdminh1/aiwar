@@ -7,7 +7,10 @@ const CHOSE_ENGLISH = [{ type: "cookie" as const, key: LOCALE_COOKIE, value: "en
 const nextConfig: NextConfig = {
   async redirects() {
     // Other public addresses name their language, so shared links open as they were sent.
-    return [{ source: "/", has: CHOSE_ENGLISH, destination: "/en", permanent: false }];
+    // Links inside the site (requests with an `rsc` header) are left alone: they stay in the page's language.
+    return [
+      { source: "/", has: CHOSE_ENGLISH, missing: [{ type: "header", key: "rsc" }], destination: "/en", permanent: false },
+    ];
   },
   async rewrites() {
     return {
