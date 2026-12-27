@@ -19,6 +19,8 @@ type PaperReaderProps = {
 export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderProps) {
   const host = new URL(paper.url).hostname.replace(/^www\./, "");
 
+  const loginPath = `/login?next=${encodeURIComponent(paperPath(paper))}`;
+
   return (
     <>
       <div className="reader-bar">
@@ -65,7 +67,12 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
         ) : (
           <section className="story-section">
             <h2>Đọc nhanh paper</h2>
-            <p>Paper này chưa có bản tóm tắt tiếng Việt. Đăng nhập để tạo bản tóm tắt.</p>
+            <div className="paper-join">
+              <p>Paper này chưa có bản tóm tắt tiếng Việt. Đăng nhập để tạo bản tóm tắt.</p>
+              <Link className="btn primary-btn" href={loginPath}>
+                Đăng nhập
+              </Link>
+            </div>
           </section>
         )}
 
@@ -84,10 +91,10 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
           .
         </p>
 
-        {isRead === null ? (
+        {isRead === null && savedSummary ? (
           <aside className="paper-join">
             <p>Đăng nhập để lưu paper đã đọc và theo dõi tin mới từ OpenAI, Anthropic, Google DeepMind.</p>
-            <Link className="btn primary-btn" href={`/login?next=${encodeURIComponent(paperPath(paper))}`}>
+            <Link className="btn primary-btn" href={loginPath}>
               Đăng nhập
             </Link>
           </aside>
