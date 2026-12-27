@@ -7,17 +7,25 @@ import { type ReactNode, useState } from "react";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { clearReadChanges } from "@/components/read-state";
-import { localePath } from "@/lib/i18n";
+import { type Locale, localePath } from "@/lib/i18n";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
+type Section = { name: Record<Locale, string>; href: string; prefixes: string[] };
+
 // An article or paper opened over a list keeps that list's tab selected.
-const SECTIONS = [
+const memberSections = (locale: Locale): Section[] => [
   { name: { vi: "Bài viết", en: "Articles" }, href: "/feed", prefixes: ["/feed", "/articles"] },
-  { name: { vi: "Paper", en: "Papers" }, href: "/papers", prefixes: ["/papers", "/en/papers"] },
+  { name: { vi: "Paper", en: "Papers" }, href: localePath("/papers", locale), prefixes: ["/papers", "/en/papers"] },
 ];
 
-const isCurrent = (pathname: string, section: (typeof SECTIONS)[number]) =>
-  section.prefixes.some((prefix) => pathname.startsWith(prefix));
+// Only pages a guest can open, named as in the landing page's menu.
+const guestSections = (locale: Locale): Section[] => [
+  { name: { vi: "Trang chủ", en: "Home" }, href: localePath("/", locale), prefixes: [] },
+  { name: { vi: "Paper AI", en: "AI papers" }, href: localePath("/papers", locale), prefixes: ["/papers", "/en/papers"] },
+  { name: { vi: "Bản tin tuần", en: "Weekly digest" }, href: localePath("/digest", locale), prefixes: [] },
+];
+
+const isCurrent = (pathname: string, section: Section) => section.prefixes.some((prefix) => pathname.startsWith(prefix));
 
 /** `email` is null for a guest on a public page. */
 export function FeedTopbar({ email, children }: { email: string | null; children?: ReactNode }) {
@@ -43,12 +51,14 @@ export function FeedTopbar({ email, children }: { email: string | null; children
     }
   }
 
+  const sections = email === null ? guestSections(locale) : memberSections(locale);
+
   return (
-    <header className="feed-topbar">
-      <Link href={email === null ? localePath("/", locale) : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
+    <header className={`feed-topbar ${email === null ? "is-guest" : ""}`}>
+      <Link href={email === null ? localePath("/", locale) : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt={email === null ? t("AI War, trang chủ", "AI War, home") : "AI War"} /></Link>
       <nav className="topbar-tabs" aria-label={t("Chuyên mục", "Sections")}>
-        {SECTIONS.map((section) => (
-          <Link key={section.href} href={section.href === "/papers" ? localePath(section.href, locale) : section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
+        {sections.map((section) => (
+          <Link key={section.href} href={section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
             {section.name[locale]}
           </Link>
         ))}

@@ -2436,6 +2436,12 @@ button { font-family: inherit; cursor: pointer; }
   .feed-topbar > a { flex-shrink: 0; }
   .topbar-tabs { gap: 14px; }
 
+  /* Guests have more tabs: they get a row of their own, as on the landing page. */
+  .feed-topbar.is-guest { flex-wrap: wrap; row-gap: 0; padding-top: 12px; }
+  .feed-topbar.is-guest > a img { width: 124px; height: auto; }
+  .is-guest .topbar-tabs { order: 1; flex-basis: 100%; align-self: auto; gap: 24px; }
+  .is-guest .topbar-tabs a { min-height: 44px; }
+
   /* No hover on touch screens, and hidden tips would still widen the page. */
   .feed-trail-tip { display: none; }
 
@@ -2453,6 +2459,10 @@ button { font-family: inherit; cursor: pointer; }
   .feed-topbar { gap: 10px; }
   .topbar-tabs { gap: 12px; }
   .feed-topbar .feed-trail .feed-trail-more { display: none; }
+}
+
+@media (max-width: 374px) {
+  .feed-topbar.is-guest > a img { width: 52px; height: 37px; }
 }
 
 /* =========================================================
