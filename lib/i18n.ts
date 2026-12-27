@@ -13,7 +13,7 @@ export function toLocale(value: string | null | undefined): Locale {
 
 // Public pages have an address per language: /digest and /en/digest. Pages behind
 // the login keep one address and follow the cookie.
-const PUBLIC_PAGES = /^\/(?:$|(?:digest|papers)(?:\/|$))/;
+const PUBLIC_PAGES = /^\/(?:$|(?:digest|papers|industries)(?:\/|$))/;
 
 /** Address of a public page in a language: "/digest" becomes "/en/digest". */
 export function localePath(path: string, locale: Locale) {

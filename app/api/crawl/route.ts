@@ -12,17 +12,17 @@ function isAuthorized(request: Request) {
   return request.headers.get("authorization") === `Bearer ${cronSecret}`;
 }
 
-// Papers follow the same schedule but run as their own request, so reading and
-// summarizing them gets a separate time limit.
-async function startPaperCrawl(request: Request) {
+// Papers and case studies follow the same schedule but run as their own requests,
+// so reading and summarizing them gets a separate time limit.
+async function startCrawl(request: Request, path: "/api/crawl-papers" | "/api/crawl-industries") {
   try {
-    const response = await fetch(new URL("/api/crawl-papers", request.url), {
+    const response = await fetch(new URL(path, request.url), {
       headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok) console.error(`Paper crawl returned ${response.status}`);
+    if (!response.ok) console.error(`${path} returned ${response.status}`);
   } catch (error) {
-    console.error("Paper crawl did not start:", error);
+    console.error(`${path} did not start:`, error);
   }
 }
 
@@ -33,7 +33,8 @@ export async function GET(request: Request) {
 
   try {
     const summary = await runCrawler();
-    after(() => startPaperCrawl(request));
+    after(() => startCrawl(request, "/api/crawl-papers"));
+    after(() => startCrawl(request, "/api/crawl-industries"));
     // Runs once the response is sent, so the external scheduler never waits on
     // the model and a summary failure cannot fail the crawl.
     after(async () => {

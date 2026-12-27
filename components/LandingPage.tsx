@@ -126,6 +126,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
         <nav className="landing-links" aria-label={t("Điều hướng chính", "Main navigation")}>
           <Link href={localePath("/papers", locale)}>{t("Paper AI", "AI papers")}</Link>
           <Link href={localePath("/digest", locale)}>{t("Bản tin tuần", "Weekly digest")}</Link>
+          <Link href={localePath("/industries", locale)}>{t("AI theo ngành", "By industry")}</Link>
           <a href="#dong-tin">{t("Dòng tin", "Feed")}</a>
           <a href="#hoi-dap">{t("Hỏi đáp", "FAQ")}</a>
         </nav>
@@ -294,6 +295,7 @@ export function LandingPage({ posts, papers, digests, locale }: LandingPageProps
         <nav aria-label={t("Cuối trang", "Footer")}>
           <Link href={localePath("/papers", locale)}>{t("Paper AI nổi bật", "Top AI papers")}</Link>
           <Link href={localePath("/digest", locale)}>{t("Tin AI hằng tuần", "Weekly AI news")}</Link>
+          <Link href={localePath("/industries", locale)}>{t("AI theo ngành", "AI by industry")}</Link>
           <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
         </nav>
       </footer>

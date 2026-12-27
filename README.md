@@ -40,7 +40,7 @@ Secrets are only read on the server. The client does not receive the Supabase se
 - `/` is the public landing page.
 - `/login` handles email/password sign-in, account creation, confirmation resend, and password recovery.
 - `/reset-password` lets a verified recovery session choose a new password.
-- `/digest` and `/digest/*` are public and listed in the sitemap.
+- `/digest`, `/digest/*`, `/industries`, and `/industries/*` are public and listed in the sitemap.
 - `/feed`, `/articles/*`, and `/topics/*` require a valid Supabase Auth session.
 - Client-fetched API routes (`/api/articles`, `/api/digests*`) also return `401` without a valid session.
 
@@ -129,6 +129,12 @@ An article counts as read once it has been open for three seconds. The feed mark
 `/papers` lists the top AI papers of the last eight weeks, ten per week, in the order picked by [DAIR.AI](https://github.com/dair-ai/AI-Papers-of-the-Week). That repository has no license, so only its paper links and ranking are used; titles, authors, and abstracts come from arXiv. Each paper gets a Vietnamese reading guide, saved in `paper_summaries`.
 
 `/api/crawl` calls `/api/crawl-papers` after every crawl. It adds new papers and summarizes up to three papers of the newest week per run; older ones are summarized when first opened. Run `supabase/20261227_papers.sql` once before deploying.
+
+## AI by industry
+
+`/industries` lists industries; each industry's page shows how companies in it use AI: the problem, the solution, and the result, with a link to the original. Cases come from [Enterprise AI Case Studies](https://case-studies.ai/) and [Google Cloud's list](https://cloud.google.com/transform/101-real-world-generative-ai-use-cases-from-industry-leaders), used with permission. Industries and kinds of use are defined in [`lib/industries.ts`](./lib/industries.ts).
+
+`/api/crawl` calls `/api/crawl-industries` after every crawl. The first run lists up to twelve cases per industry from each source; the following ones summarize up to eleven cases each, in Vietnamese and English in one request. Later the lists are read once a day (20:00 UTC) and add about two cases a week per industry and source. The limits, which set the cost, are at the top of [`lib/industry-cases.ts`](./lib/industry-cases.ts). An industry appears once it has three cases. Run `supabase/20261228_industry_cases.sql` once; until then the page says that examples are on their way.
 
 ## Weekly AI Digest
 

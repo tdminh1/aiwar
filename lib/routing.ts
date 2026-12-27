@@ -46,3 +46,7 @@ export function digestPath(digest: Pick<WeeklyDigest, "slug" | "week_start">, lo
 export function digestUrl(digest: Pick<WeeklyDigest, "slug" | "week_start">, locale: Locale) {
   return absoluteUrl(digestPath(digest, locale));
 }
+
+export function industryPath(slug: string, locale: Locale) {
+  return localePath(`/industries/${slug}`, locale);
+}
