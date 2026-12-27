@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 
 // Matches the closing animation in globals.css.
 const CLOSE_MS = 180;
@@ -11,7 +12,7 @@ const CLOSE_MS = 180;
 const CloseSheetContext = createContext<(() => void) | null>(null);
 
 /** Raised sheet that shows an article over the page it was opened from. Closes with X, Escape, a click outside, or browser Back. */
-export function ReaderSheet({ children, label = "Article" }: { children: ReactNode; label?: string }) {
+export function ReaderSheet({ children, label }: { children: ReactNode; label: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -77,13 +78,14 @@ export function ReaderSheet({ children, label = "Article" }: { children: ReactNo
 /** Closes the sheet; on a standalone page it leads back to the list. */
 export function ReaderCloseButton({ home = "/feed" }: { home?: string }) {
   const close = useContext(CloseSheetContext);
+  const { t } = useLocale();
 
   return close ? (
-    <button type="button" className="reader-close" onClick={close} aria-label="Close">
+    <button type="button" className="reader-close" onClick={close} aria-label={t("Đóng", "Close")}>
       <X size={18} />
     </button>
   ) : (
-    <Link className="reader-close" href={home} aria-label="Close and go to the list">
+    <Link className="reader-close" href={home} aria-label={t("Đóng và về danh sách", "Close and go to the list")}>
       <X size={18} />
     </Link>
   );

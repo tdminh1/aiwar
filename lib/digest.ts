@@ -6,7 +6,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "@/lib/categories";
 import { requestToolOutput } from "@/lib/claude";
+import type { Locale } from "@/lib/i18n";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
+import { getOrCreateTranslation, getTranslations } from "@/lib/translations";
 import type {
   Article,
   ArticleCategory,
@@ -22,6 +24,9 @@ import type {
 
 const LLM_TIMEOUT_MS = 55_000;
 const MAX_ARTICLES_PER_DIGEST = 200;
+const TRANSLATION_TIMEOUT_MS = 40_000;
+// Finished digests translated after each crawl; older ones follow in later runs.
+const TRANSLATIONS_PER_RUN = 2;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 // A newsletter that retells the week's news, so its stories would count twice.
@@ -338,7 +343,58 @@ export async function getLatestWeeklyDigest() {
   return data as WeeklyDigest;
 }
 
-export async function getWeeklyDigestList(limit = 52) {
+/** Texts of a digest as flat fields: "overall" and one per category. */
+function digestTexts(digest: WeeklyDigest) {
+  const texts: Record<string, string> = { overall: digest.overall_summary ?? "" };
+  for (const [category, entry] of Object.entries(digest.category_summaries ?? {})) texts[category] = entry.summary;
+  return texts;
+}
+
+/** Swaps in the English texts. A digest that is not translated yet stays Vietnamese and says so. */
+async function digestsIn(locale: Locale, digests: WeeklyDigest[]): Promise<WeeklyDigest[]> {
+  if (locale === "vi") return digests;
+
+  const translations = await getTranslations<Record<string, string>>("digest", digests);
+  return digests.map((digest) => {
+    const texts = translations.get(digest.id);
+    if (!texts) return digest;
+    return {
+      ...digest,
+      text_locale: "en",
+      overall_summary: texts.overall,
+      category_summaries:
+        digest.category_summaries &&
+        Object.fromEntries(
+          Object.entries(digest.category_summaries).map(([category, entry]) => [
+            category,
+            { ...entry, summary: texts[category] ?? "" },
+          ]),
+        ),
+    };
+  });
+}
+
+/** Translates the newest finished digests that have no English version yet. Runs after each crawl. */
+export async function translateNewDigests() {
+  const digests = (await getWeeklyDigestList("vi")).filter((digest) => digest.status === "success");
+  const translations = await getTranslations("digest", digests);
+  const pending = digests.filter((digest) => !translations.has(digest.id)).slice(0, TRANSLATIONS_PER_RUN);
+
+  const results = await Promise.allSettled(
+    pending.map((digest) =>
+      getOrCreateTranslation("digest", digest, digestTexts(digest), `AI news, week of ${digest.week_start}`, TRANSLATION_TIMEOUT_MS),
+    ),
+  );
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(`Could not translate the digest of ${pending[index].week_start}:`, result.reason);
+    }
+  });
+  const failed = results.filter((result) => result.status === "rejected").length;
+  return { created: results.length - failed, failed };
+}
+
+export async function getWeeklyDigestList(locale: Locale, limit = 52) {
   if (!hasSupabaseServerEnv()) return [];
 
   const { data, error } = await createSupabaseServerClient()
@@ -349,12 +405,12 @@ export async function getWeeklyDigestList(limit = 52) {
 
   // Public pages are cached: failing keeps the last good copy instead of saving an empty one.
   if (error) throw error;
-  return (data ?? []) as WeeklyDigest[];
+  return digestsIn(locale, (data ?? []) as WeeklyDigest[]);
 }
 
 /** The finished digests just before and after a week. */
 export async function getDigestNeighbors(weekStart: string) {
-  const digests = (await getWeeklyDigestList()).filter((digest) => digest.status === "success");
+  const digests = (await getWeeklyDigestList("vi")).filter((digest) => digest.status === "success");
   return {
     newer: digests.findLast((digest) => digest.week_start > weekStart) ?? null,
     older: digests.find((digest) => digest.week_start < weekStart) ?? null,
@@ -362,7 +418,7 @@ export async function getDigestNeighbors(weekStart: string) {
 }
 
 // Cached per request: the page and its metadata both need it.
-export const getWeeklyDigestPageData = cache(async (slug: string): Promise<WeeklyDigestDetail | null> => {
+export const getWeeklyDigestPageData = cache(async (slug: string, locale: Locale): Promise<WeeklyDigestDetail | null> => {
   if (!hasSupabaseServerEnv() || !WEEK_START_PATTERN.test(slug)) return null;
 
   const supabase = createSupabaseServerClient();
@@ -372,7 +428,7 @@ export const getWeeklyDigestPageData = cache(async (slug: string): Promise<Weekl
   if (error) throw error;
   if (!data) return null;
 
-  const digest = data as WeeklyDigest;
+  const [digest] = await digestsIn(locale, [data as WeeklyDigest]);
   const articleIds = Object.values(digest.category_summaries ?? {}).flatMap((entry) => entry.article_ids);
   const sourceIds = Object.keys(digest.source_stats ?? {});
 
@@ -407,7 +463,7 @@ export const getWeeklyDigestPageData = cache(async (slug: string): Promise<Weekl
       .sort((a, b) => new Date(b.published_at ?? 0).getTime() - new Date(a.published_at ?? 0).getTime());
     if (!categoryArticles.length) continue;
 
-    categories.push({ category: option.id, label: option.name, summary: entry.summary, articles: categoryArticles });
+    categories.push({ category: option.id, summary: entry.summary, articles: categoryArticles });
   }
 
   const sourceStats: WeeklyDigestSourceStat[] = Object.entries(digest.source_stats ?? {})

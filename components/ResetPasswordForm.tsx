@@ -4,11 +4,14 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { useLocale } from "@/components/LocaleProvider";
 import { authErrorMessage } from "@/lib/auth-utils";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function ResetPasswordForm({ email }: { email: string }) {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +22,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
     event.preventDefault();
     if (isLoading) return;
     if (password !== confirmation) {
-      setError("Passwords do not match.");
+      setError(t("Hai mật khẩu không khớp.", "Passwords do not match."));
       return;
     }
 
@@ -32,34 +35,35 @@ export function ResetPasswordForm({ email }: { email: string }) {
       router.replace("/feed");
       router.refresh();
     } catch (authError) {
-      setError(authErrorMessage(authError, "update-password"));
+      setError(authErrorMessage(authError, "update-password", locale));
       setIsLoading(false);
     }
   }
 
   return (
-    <main className="auth-page" lang="en">
+    <main className="auth-page" lang={locale}>
       <section className="auth-brand-panel">
-        <Link href="/" className="auth-back">Back to AI War</Link>
+        <Link href="/" className="auth-back">{t("Về AI War", "Back to AI War")}</Link>
         <div>
-          <span className="hero-kicker"><i /> Secure recovery</span>
-          <h1>Reset access.<br /><em>Keep your signal.</em></h1>
-          <p>Choose a new password for your private AI War intelligence feed.</p>
+          <span className="hero-kicker"><i /> {t("Khôi phục an toàn", "Secure recovery")}</span>
+          <h1>{t("Đổi mật khẩu.", "Reset access.")}<br /><em>{t("Đọc tiếp ngay.", "Keep your signal.")}</em></h1>
+          <p>{t("Chọn mật khẩu mới cho tài khoản AI War của bạn.", "Choose a new password for your private AI War intelligence feed.")}</p>
         </div>
-        <span className="auth-secure"><LockKeyhole size={13} /> Verified recovery session</span>
+        <span className="auth-secure"><LockKeyhole size={13} /> {t("Phiên khôi phục đã xác minh", "Verified recovery session")}</span>
       </section>
 
       <section className="auth-form-panel">
+        <LanguageSwitch />
         <form className="auth-form" onSubmit={submit}>
           <img src="/assets/aiwar-logo-mark.png" alt="AI War" />
           <div>
-            <span className="landing-eyebrow">New password</span>
-            <h2>Secure your account</h2>
-            <p className="auth-form-description">Updating password for {email}</p>
+            <span className="landing-eyebrow">{t("Mật khẩu mới", "New password")}</span>
+            <h2>{t("Bảo vệ tài khoản", "Secure your account")}</h2>
+            <p className="auth-form-description">{t("Đổi mật khẩu cho", "Updating password for")} {email}</p>
           </div>
 
           <label>
-            <span>New password</span>
+            <span>{t("Mật khẩu mới", "New password")}</span>
             <div className="password-field">
               <input
                 type={showPassword ? "text" : "password"}
@@ -68,16 +72,16 @@ export function ResetPasswordForm({ email }: { email: string }) {
                 autoComplete="new-password"
                 required
                 minLength={6}
-                placeholder="At least 6 characters"
+                placeholder={t("Ít nhất 6 ký tự", "At least 6 characters")}
               />
-              <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>
+              <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? t("Ẩn mật khẩu", "Hide password") : t("Hiện mật khẩu", "Show password")}>
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </label>
 
           <label>
-            <span>Confirm new password</span>
+            <span>{t("Nhập lại mật khẩu mới", "Confirm new password")}</span>
             <input
               type={showPassword ? "text" : "password"}
               value={confirmation}
@@ -85,14 +89,14 @@ export function ResetPasswordForm({ email }: { email: string }) {
               autoComplete="new-password"
               required
               minLength={6}
-              placeholder="Enter the password again"
+              placeholder={t("Nhập lại mật khẩu", "Enter the password again")}
             />
           </label>
 
           {error ? <p className="auth-message error" role="alert">{error}</p> : null}
 
           <button className="auth-submit" type="submit" disabled={isLoading}>
-            {isLoading ? "Updating..." : "Update password"}
+            {isLoading ? t("Đang đổi...", "Updating...") : t("Đổi mật khẩu", "Update password")}
             {!isLoading ? <ArrowRight size={16} /> : null}
           </button>
         </form>

@@ -1,13 +1,12 @@
-import { formatDigestWeekVi } from "@/lib/digest-format";
+import { formatWeekRange } from "@/lib/digest-format";
+import type { Locale } from "@/lib/i18n";
 import type { Paper } from "@/lib/types";
 
 export const DAIR_LIST_URL = "https://github.com/dair-ai/AI-Papers-of-the-Week";
 
-const day = new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
-
-/** "14–20/12/2026" */
-export function formatWeek(week: Pick<Paper, "week_start" | "week_end">) {
-  return formatDigestWeekVi(week.week_start, week.week_end);
+/** "14–20/12/2026" or "Dec 14–20, 2026" */
+export function formatWeek(week: Pick<Paper, "week_start" | "week_end">, locale: Locale) {
+  return formatWeekRange(week.week_start, week.week_end, locale);
 }
 
 const LATEX_SYMBOLS: Record<string, string> = { times: "×", rightarrow: "→", sim: "~", pm: "±", leq: "≤", geq: "≥" };
@@ -22,8 +21,4 @@ export function withoutLatex(text: string) {
       math.replace(/\^\{?(\d)\}?/g, (_match, digit: string) => SUPERSCRIPTS[Number(digit)]).replace(/[{}]/g, ""),
     )
     .replace(/\\([%&_#$])/g, "$1");
-}
-
-export function formatPaperDate(value: string) {
-  return day.format(new Date(value));
 }

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import type { Article, Source, Topic } from "@/lib/types";
 import { absoluteUrl, compactText, SITE_NAME, slugify } from "@/lib/seo";
+import type { Locale } from "@/lib/i18n";
 import { articleIdFromSlug, articlePath, articleUrl, topicPath, topicUrl } from "@/lib/routing";
 
 export { articleIdFromSlug, articlePath, articleUrl, topicPath, topicUrl };
@@ -117,8 +118,11 @@ export function topicJsonLd(data: TopicPageData) {
   ];
 }
 
-export function topicSummary(data: TopicPageData) {
+export function topicSummary(data: TopicPageData, locale: Locale = "en") {
   const sourceCount = new Set(data.articles.map((article) => article.source_domain || article.source_id)).size;
+  if (locale === "vi") {
+    return `${SITE_NAME} theo dõi ${data.topic.name} qua ${data.articles.length} tin từ ${sourceCount} nguồn, xếp theo thời gian và kèm link bài gốc để bạn đối chiếu.`;
+  }
   const latest = data.latestUpdate
     ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(new Date(data.latestUpdate))
     : "recent updates";

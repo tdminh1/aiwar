@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { PaperArt } from "@/components/PaperArt";
+import { type Locale, translator } from "@/lib/i18n";
 import { PAPER_TOPIC_NAMES, paperTopic } from "@/lib/paper-topic";
 import { paperPath } from "@/lib/routing";
 import type { PaperListItem } from "@/lib/types";
@@ -11,9 +12,10 @@ type PaperCardProps = {
   /** Shown larger, with the problem the paper solves. */
   lead?: boolean;
   heading?: "h2" | "h3";
+  locale: Locale;
 };
 
-export function PaperCard({ paper, read = false, lead = false, heading: Heading = "h2" }: PaperCardProps) {
+export function PaperCard({ paper, read = false, lead = false, heading: Heading = "h2", locale }: PaperCardProps) {
   return (
     <Link className={`paper-card ${lead ? "is-lead" : ""} ${read ? "is-read" : ""}`} href={paperPath(paper)}>
       <PaperArt paper={paper} />
@@ -32,11 +34,11 @@ export function PaperCard({ paper, read = false, lead = false, heading: Heading 
         )}
         <div className="article-meta">
           <span>#{paper.rank}</span>
-          <span>{PAPER_TOPIC_NAMES[paperTopic(paper)]}</span>
+          <span>{PAPER_TOPIC_NAMES[paperTopic(paper)][locale]}</span>
           {read ? (
             <span className="read-mark">
               <Check size={12} strokeWidth={2.5} />
-              Đã đọc
+              {translator(locale)("Đã đọc", "Read")}
             </span>
           ) : null}
         </div>

@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { summarizeNewArticles } from "@/lib/article-summary";
 import { runCrawler } from "@/lib/crawler";
+import { translateNewDigests } from "@/lib/digest";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -40,6 +41,13 @@ export async function GET(request: Request) {
         console.log("Automatic summaries:", await summarizeNewArticles());
       } catch (error) {
         console.error("Automatic summaries failed:", error);
+      }
+    });
+    after(async () => {
+      try {
+        console.log("Digest translations:", await translateNewDigests());
+      } catch (error) {
+        console.error("Digest translations failed:", error);
       }
     });
     return NextResponse.json({ ok: true, summary });

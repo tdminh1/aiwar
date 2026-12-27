@@ -38,7 +38,7 @@ export type Article = {
   view_count?: number;
 };
 
-/** Vietnamese summary shown on the article page (lib/article-summary.ts). */
+/** Summary shown on the article page: written in Vietnamese (lib/article-summary.ts), translated to English. */
 export type ArticleSummary = {
   summary: string;
   key_points: string[];
@@ -104,6 +104,8 @@ export type WeeklyDigest = {
   model: string | null;
   generated_at: string;
   created_at: string;
+  /** "en" once the summaries have been replaced by their English version. */
+  text_locale?: "en";
 };
 
 // Display-ready shapes for a single digest's detail view (list of underlying
@@ -113,7 +115,6 @@ export type WeeklyDigest = {
 // stay free of "server-only" imports.
 export type WeeklyDigestCategoryDetail = {
   category: ArticleCategory;
-  label: string;
   summary: string;
   articles: Article[];
 };
@@ -156,7 +157,7 @@ export type Paper = {
 };
 
 export type PaperListItem = Paper & {
-  /** One-line Vietnamese takeaway, once the paper has been summarized. */
+  /** One-line takeaway in the reader's language, once there is one. */
   headline: string | null;
   /** The problem it addresses, from the same summary. */
   problem: string | null;
@@ -165,7 +166,7 @@ export type PaperListItem = Paper & {
 /** The paper offered at the end of another one. */
 export type NextPaper = Pick<Paper, "id" | "title" | "rank"> & { headline: string | null };
 
-/** Vietnamese reading guide shown on the paper page (lib/paper-summary.ts). */
+/** Reading guide shown on the paper page: written in Vietnamese (lib/paper-summary.ts), translated to English. */
 export type PaperSummary = {
   headline: string;
   problem: string;

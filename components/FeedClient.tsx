@@ -17,9 +17,12 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { DigestPanel } from "@/components/DigestPanel";
 import { FeedTopbar } from "@/components/FeedTopbar";
 import { FeedTrail, ROW_IMAGE_SIZES } from "@/components/FeedTrail";
+import { useLocale } from "@/components/LocaleProvider";
 import { useReadChanges } from "@/components/read-state";
 import { SafeImage } from "@/components/SafeImage";
 import { loginPathForCurrentPage } from "@/lib/auth-utils";
+import { categoryName } from "@/lib/categories";
+import { formatDate, type Locale, translator } from "@/lib/i18n";
 import { articlePath } from "@/lib/routing";
 import type { Article, CategoryOption, FeedData, Source, XQuote } from "@/lib/types";
 
@@ -60,16 +63,18 @@ function redirectExpiredSession(response: Response) {
   return true;
 }
 
-function timeAgo(iso: string | null, now = new Date()) {
-  if (!iso) return "unknown";
-  const t = new Date(iso).getTime();
-  const diff = (now.getTime() - t) / 1000;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return Math.floor(diff / 60) + "m ago";
-  if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+function timeAgo(iso: string | null, now: Date, locale: Locale) {
+  const t = translator(locale);
+  if (!iso) return t("không rõ", "unknown");
+  const diff = (now.getTime() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return t("vừa xong", "just now");
+  const minutes = Math.floor(diff / 60);
+  if (diff < 3600) return t(`${minutes} phút trước`, `${minutes}m ago`);
+  const hours = Math.floor(diff / 3600);
+  if (diff < 86400) return t(`${hours} giờ trước`, `${hours}h ago`);
   const d = Math.floor(diff / 86400);
-  if (d < 7) return d + "d ago";
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (d < 7) return t(`${d} ngày trước`, `${d}d ago`);
+  return formatDate(iso, locale, { year: false });
 }
 
 function weekStart(date: Date) {
@@ -81,15 +86,13 @@ function weekStart(date: Date) {
   return out;
 }
 
-function formatWeekDate(date: Date) {
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function weekBucket(iso: string | null, now = new Date()) {
-  if (!iso) return { key: "undated", label: "Undated" };
+function weekBucket(iso: string | null, now: Date, locale: Locale) {
+  const t = translator(locale);
+  const undated = { key: "undated", label: t("Không rõ ngày", "Undated") };
+  if (!iso) return undated;
 
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return { key: "undated", label: "Undated" };
+  if (Number.isNaN(date.getTime())) return undated;
 
   const start = weekStart(date);
   const end = new Date(start);
@@ -98,12 +101,12 @@ function weekBucket(iso: string | null, now = new Date()) {
   const previousWeekStart = new Date(currentWeekStart);
   previousWeekStart.setDate(previousWeekStart.getDate() - 7);
 
-  let label = `${formatWeekDate(start)} - ${formatWeekDate(end)}`;
+  let label = `${formatDate(start, locale, { year: false })} - ${formatDate(end, locale, { year: false })}`;
   if (start.getFullYear() !== now.getFullYear() || end.getFullYear() !== now.getFullYear()) {
-    label += `, ${end.getFullYear()}`;
+    label += t(`/${end.getFullYear()}`, `, ${end.getFullYear()}`);
   }
-  if (start.getTime() === currentWeekStart.getTime()) label = "This week";
-  if (start.getTime() === previousWeekStart.getTime()) label = "Last week";
+  if (start.getTime() === currentWeekStart.getTime()) label = t("Tuần này", "This week");
+  if (start.getTime() === previousWeekStart.getTime()) label = t("Tuần trước", "Last week");
 
   return {
     key: start.toISOString().slice(0, 10),
@@ -148,6 +151,7 @@ function ArticleMeta({
   now: Date;
   read: boolean;
 }) {
+  const { locale, t } = useLocale();
   const source = sources.find((item) => item.id === article.source_id);
   const category = categories.find((item) => item.id === article.category);
 
@@ -155,22 +159,22 @@ function ArticleMeta({
     <div className="article-meta">
       <span className="src-chip">
         <SourceBadge sourceId={article.source_id} sources={sources} />
-        {source?.name || "Unknown source"}
+        {source?.name || t("Không rõ nguồn", "Unknown source")}
       </span>
       <span className="dot-sep">·</span>
-      <span>{timeAgo(article.published_at, now)}</span>
+      <span>{timeAgo(article.published_at, now, locale)}</span>
       {category ? (
         <>
           <span className="dot-sep">·</span>
-          <span className="cat-chip">{category.name}</span>
+          <span className="cat-chip">{categoryName(category.id, locale)}</span>
         </>
       ) : null}
       <span className="dot-sep">·</span>
-      <span>{article.read_minutes || 4} min read</span>
+      <span>{article.read_minutes || 4} {t("phút đọc", "min read")}</span>
       {read ? (
         <span className="read-mark">
           <Check size={12} strokeWidth={2.5} />
-          Read
+          {t("Đã đọc", "Read")}
         </span>
       ) : null}
     </div>
@@ -194,8 +198,8 @@ function FeaturedArticleItem({
     <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="featured-item-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
-        <h2 className="featured-title">{article.title}</h2>
-        {article.excerpt ? <p className="featured-excerpt">{article.excerpt}</p> : null}
+        <h2 className="featured-title" lang="en">{article.title}</h2>
+        {article.excerpt ? <p className="featured-excerpt" lang="en">{article.excerpt}</p> : null}
       </div>
       {article.thumbnail_url ? (
         <div className="featured-thumb">
@@ -219,14 +223,15 @@ function FeaturedSection({
   now: Date;
   isRead: (id: string) => boolean;
 }) {
+  const { t } = useLocale();
   if (!articles.length) return null;
 
   return (
-    <section className="featured-section" aria-label="Last 24 hours">
+    <section className="featured-section" aria-label={t("24 giờ qua", "Last 24 hours")}>
       <div className="featured-head">
         <span className="featured-label">
           <span className="dot" />
-          Last 24h
+          {t("24 giờ qua", "Last 24h")}
         </span>
         <span className="featured-count">{articles.length}</span>
       </div>
@@ -268,8 +273,8 @@ function ArticleCard({
       ) : null}
       <div className="article-card-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
-        <h3 className="article-card-title">{article.title}</h3>
-        <p className="article-card-excerpt">{article.excerpt}</p>
+        <h3 className="article-card-title" lang="en">{article.title}</h3>
+        <p className="article-card-excerpt" lang="en">{article.excerpt}</p>
       </div>
     </Link>
   );
@@ -288,18 +293,19 @@ function ArticleRow({
   now: Date;
   read: boolean;
 }) {
+  const { t } = useLocale();
   const source = sources.find((item) => item.id === article.source_id);
 
   return (
     <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="article-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
-        <h3 className="article-title">{article.title}</h3>
-        <p className="article-excerpt">{article.excerpt}</p>
+        <h3 className="article-title" lang="en">{article.title}</h3>
+        <p className="article-excerpt" lang="en">{article.excerpt}</p>
         <div className="article-foot">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <ExternalLink size={11} />
-            {source?.domain || article.source_domain || "source"}
+            {source?.domain || article.source_domain || t("nguồn", "source")}
           </span>
         </div>
       </div>
@@ -325,6 +331,7 @@ function LeftFilters({
   categories: CategoryOption[];
   articles: Article[];
 }) {
+  const { locale, t } = useLocale();
   const counts = useMemo(() => {
     const out: Record<string, number> = { all: articles.length };
     categories.forEach((category) => {
@@ -351,14 +358,14 @@ function LeftFilters({
         </span>
         <input
           type="text"
-          placeholder="Search the feed..."
+          placeholder={t("Tìm trong feed...", "Search the feed...")}
           value={filters.search}
           onChange={(event) => setFilters({ ...filters, search: event.target.value })}
         />
       </div>
 
       <div className="side-section">
-        <div className="eyebrow">Categories</div>
+        <div className="eyebrow">{t("Danh mục", "Categories")}</div>
         <div className="filter-list">
           {categories.map((category) => (
             <button
@@ -366,7 +373,7 @@ function LeftFilters({
               className={`filter-row ${filters.category === category.id ? "active" : ""}`}
               onClick={() => setFilters({ ...filters, category: category.id })}
             >
-              <span>{category.name}</span>
+              <span>{categoryName(category.id, locale)}</span>
               <span className="count">{counts[category.id] || 0}</span>
             </button>
           ))}
@@ -374,7 +381,7 @@ function LeftFilters({
       </div>
 
       <div className="side-section">
-        <div className="eyebrow">Sources</div>
+        <div className="eyebrow">{t("Nguồn", "Sources")}</div>
         <div>
           {sources.map((source) => {
             const checked = filters.sources.includes(source.id);
@@ -393,13 +400,13 @@ function LeftFilters({
       </div>
 
       <div className="side-section">
-        <div className="eyebrow">Time range</div>
+        <div className="eyebrow">{t("Thời gian", "Time range")}</div>
         <div className="date-presets">
           {[
-            ["24h", "24h"],
-            ["7d", "7d"],
-            ["30d", "30d"],
-            ["all", "All"],
+            ["24h", t("24 giờ", "24h")],
+            ["7d", t("7 ngày", "7d")],
+            ["30d", t("30 ngày", "30d")],
+            ["all", t("Tất cả", "All")],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -426,6 +433,7 @@ function xQuoteAuthorLabel(quote: XQuote) {
 // (/api/x-quotes/manual) — everyone else only views the list, isAdmin
 // controls whether the add form renders at all.
 function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; now: Date; isAdmin: boolean }) {
+  const { locale, t } = useLocale();
   const [quotes, setQuotes] = useState<XQuote[]>(initialQuotes);
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -450,7 +458,7 @@ function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; 
       const payload = (await response.json().catch(() => null)) as { quote?: XQuote; error?: string } | null;
 
       if (!response.ok || !payload?.quote) {
-        throw new Error(payload?.error || "Could not add tweet.");
+        throw new Error(payload?.error || t("Chưa thêm được tweet.", "Could not add tweet."));
       }
 
       const savedQuote = payload.quote;
@@ -458,7 +466,7 @@ function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; 
       setUrl("");
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add tweet.");
+      setError(err instanceof Error ? err.message : t("Chưa thêm được tweet.", "Could not add tweet."));
     } finally {
       setIsSaving(false);
     }
@@ -467,9 +475,9 @@ function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; 
   return (
     <div className="r-section quote-wall">
       <div className="r-head">
-        <h3 className="r-title">AI Voices on X</h3>
+        <h3 className="r-title">{t("Tiếng nói AI trên X", "AI Voices on X")}</h3>
         {isAdmin ? (
-          <button className="r-add" onClick={() => setOpen((value) => !value)} aria-label="Add tweet">
+          <button className="r-add" onClick={() => setOpen((value) => !value)} aria-label={t("Thêm tweet", "Add tweet")}>
             {open ? <X size={12} strokeWidth={2.5} /> : <Plus size={12} strokeWidth={2.5} />}
           </button>
         ) : null}
@@ -480,22 +488,22 @@ function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; 
           <input
             className="quote-name"
             type="url"
-            placeholder="Paste a tweet URL (x.com/handle/status/...)"
+            placeholder={t("Dán link tweet (x.com/handle/status/...)", "Paste a tweet URL (x.com/handle/status/...)")}
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             maxLength={200}
           />
           <div className="quote-form-foot">
-            <span className="quote-count">{error || "Uses X's free oEmbed — no API credits spent"}</span>
+            <span className="quote-count">{error || t("Dùng oEmbed miễn phí của X, không tốn API credit", "Uses X's free oEmbed — no API credits spent")}</span>
             <button type="submit" disabled={!url.trim() || isSaving}>
-              {isSaving ? "Adding" : "Add"}
+              {isSaving ? t("Đang thêm", "Adding") : t("Thêm", "Add")}
             </button>
           </div>
         </form>
       ) : null}
 
       {quotes.length === 0 ? (
-        <p className="quote-empty">No tweets yet. Check back after the next scheduled run.</p>
+        <p className="quote-empty">{t("Chưa có tweet nào. Tweet mới sẽ xuất hiện sau lần cập nhật tới.", "No tweets yet. Check back after the next scheduled run.")}</p>
       ) : (
         <ul className="quote-list">
           {quotes.map((quote) => (
@@ -513,11 +521,11 @@ function XQuoteWall({ initialQuotes, now, isAdmin }: { initialQuotes: XQuote[]; 
                     <strong>{quote.author_name || xQuoteAuthorLabel(quote)}</strong>
                     <span className="quote-card-handle">@{xQuoteAuthorLabel(quote)}</span>
                   </span>
-                  {quote.posted_at ? <span className="quote-card-time">{timeAgo(quote.posted_at, now)}</span> : null}
+                  {quote.posted_at ? <span className="quote-card-time">{timeAgo(quote.posted_at, now, locale)}</span> : null}
                 </div>
-                <p className="quote-card-body">{quote.text}</p>
+                <p className="quote-card-body" lang="en">{quote.text}</p>
                 <span className="quote-card-cta">
-                  View on X
+                  {t("Xem trên X", "View on X")}
                   <ExternalLink size={11} />
                 </span>
               </a>
@@ -548,11 +556,12 @@ export function FeedClient({
   email: string;
   isAdmin: boolean;
 }) {
+  const { locale, t } = useLocale();
   const initialNow = useMemo(() => new Date(initialData.renderedAt), [initialData.renderedAt]);
   const [articles, setArticles] = useState<Article[]>(initialData.articles);
   const [articlesTotal, setArticlesTotal] = useState(initialData.articlesTotal);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState("");
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
   const [collapsedWeeks, setCollapsedWeeks] = useState<Record<string, boolean>>({});
   const [view, setView] = useState<"list" | "grid">("list");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -656,29 +665,34 @@ export function FeedClient({
   const featuredArticles = filtered.filter((article) => isWithinLastHours(article.published_at, initialNow, 24));
   const featuredIds = new Set(featuredArticles.map((article) => article.id));
   const rest = filtered.filter((article) => !featuredIds.has(article.id));
+  const nextBatch = Math.min(LOAD_MORE_LIMIT, articlesTotal - articles.length);
   const hasMoreArticles = articles.length < articlesTotal;
   const displayedArticles = view === "grid" ? filtered : rest;
   const weekGroups = useMemo(() => {
     const groups = new Map<string, WeekGroup>();
 
     displayedArticles.forEach((article) => {
-      const bucket = weekBucket(article.published_at, initialNow);
+      const bucket = weekBucket(article.published_at, initialNow, locale);
       const group = groups.get(bucket.key) || { key: bucket.key, label: bucket.label, articles: [] };
       group.articles.push(article);
       groups.set(bucket.key, group);
     });
 
     return [...groups.values()];
-  }, [displayedArticles, initialNow]);
+  }, [displayedArticles, initialNow, locale]);
   const activeFilterPills: ActiveFilterPill[] = [];
   const selectedCategory = initialData.categories.find((category) => category.id === filters.category);
-  if (filters.category !== "all" && selectedCategory) activeFilterPills.push({ k: "category", label: selectedCategory.name });
+  if (filters.category !== "all" && selectedCategory) activeFilterPills.push({ k: "category", label: categoryName(selectedCategory.id, locale) });
   initialData.sources.forEach((source) => {
-    if (!filters.sources.includes(source.id)) activeFilterPills.push({ k: "source", v: source.id, label: `Hide ${source.name}` });
+    if (!filters.sources.includes(source.id)) activeFilterPills.push({ k: "source", v: source.id, label: t(`Ẩn ${source.name}`, `Hide ${source.name}`) });
   });
   if (filters.search) activeFilterPills.push({ k: "search", label: `"${filters.search}"` });
   if (filters.datePreset !== "all") {
-    const map = { "24h": "Last 24h", "7d": "Last 7 days", "30d": "Last 30 days" };
+    const map = {
+      "24h": t("24 giờ qua", "Last 24h"),
+      "7d": t("7 ngày qua", "Last 7 days"),
+      "30d": t("30 ngày qua", "Last 30 days"),
+    };
     activeFilterPills.push({ k: "date", label: map[filters.datePreset] });
   }
 
@@ -715,7 +729,7 @@ export function FeedClient({
     if (isLoadingMore || !hasMoreArticles) return;
 
     setIsLoadingMore(true);
-    setLoadMoreError("");
+    setLoadMoreFailed(false);
 
     try {
       const params = new URLSearchParams({
@@ -731,7 +745,7 @@ export function FeedClient({
       } | null;
 
       if (!response.ok || !payload?.articles) {
-        throw new Error(payload?.error || "Could not load articles.");
+        throw new Error(payload?.error || `Articles request failed with ${response.status}`);
       }
 
       setArticles((items) => {
@@ -740,7 +754,8 @@ export function FeedClient({
       });
       if (typeof payload.total === "number") setArticlesTotal(payload.total);
     } catch (error) {
-      setLoadMoreError(error instanceof Error ? error.message : "Could not load articles.");
+      console.error("Could not load articles:", error);
+      setLoadMoreFailed(true);
     } finally {
       setIsLoadingMore(false);
     }
@@ -775,20 +790,21 @@ export function FeedClient({
         <header className="feed-head">
           <div className="feed-head-title">
             <h1 className={filters.category !== "all" ? "is-filtered" : undefined}>
-              {selectedCategory && filters.category !== "all" ? selectedCategory.name : "Intelligence feed"}
+              {selectedCategory && filters.category !== "all" ? categoryName(selectedCategory.id, locale) : t("Tin AI mới nhất", "Intelligence feed")}
             </h1>
             <p>
               {activeFilterPills.length > 0 || unreadOnly
-                ? `${filtered.length} of ${articles.length} loaded articles`
-                : `${articles.length} of ${articlesTotal} articles`}
+                ? t(`${filtered.length} trên ${articles.length} bài đã tải`, `${filtered.length} of ${articles.length} loaded articles`)
+                : t(`${articles.length} trên ${articlesTotal} bài viết`, `${articles.length} of ${articlesTotal} articles`)}
               <span aria-hidden="true"> · </span>
-              Updated {timeAgo(initialData.lastCrawledAt || filtered[0]?.published_at || null, initialNow)}
+              {t("Cập nhật", "Updated")}{" "}
+              {timeAgo(initialData.lastCrawledAt || filtered[0]?.published_at || null, initialNow, locale)}
             </p>
           </div>
           <div className="feed-tools">
-            <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)} aria-label="Filters">
+            <button className="mobile-filter-btn" onClick={() => setDrawerOpen(true)} aria-label={t("Bộ lọc", "Filters")}>
               <SlidersHorizontal size={14} />
-              <span className="mobile-filter-label">Filters</span>
+              <span className="mobile-filter-label">{t("Bộ lọc", "Filters")}</span>
               {activeFilterPills.length > 0 ? <span className="filter-count">{activeFilterPills.length}</span> : null}
             </button>
             <button
@@ -797,14 +813,14 @@ export function FeedClient({
               onClick={toggleUnreadOnly}
               aria-pressed={unreadOnly}
             >
-              Unread
+              {t("Chưa đọc", "Unread")}
             </button>
             <DigestPanel />
             <div className="view-toggle">
               <button
                 className={view === "list" ? "active" : ""}
                 onClick={() => setView("list")}
-                aria-label="List view"
+                aria-label={t("Dạng danh sách", "List view")}
                 aria-pressed={view === "list"}
               >
                 <Rows3 size={14} />
@@ -812,7 +828,7 @@ export function FeedClient({
               <button
                 className={view === "grid" ? "active" : ""}
                 onClick={() => setView("grid")}
-                aria-label="Grid view"
+                aria-label={t("Dạng lưới", "Grid view")}
                 aria-pressed={view === "grid"}
               >
                 <LayoutGrid size={14} />
@@ -834,7 +850,7 @@ export function FeedClient({
             {tagPills.map((pill, index) => (
               <span key={index} className="fp">
                 {pill.label}
-                <button onClick={() => clearFilter(pill.k, pill.v)} aria-label="Remove filter">
+                <button onClick={() => clearFilter(pill.k, pill.v)} aria-label={t("Bỏ bộ lọc", "Remove filter")}>
                   <X size={10} strokeWidth={3} />
                 </button>
               </span>
@@ -845,14 +861,22 @@ export function FeedClient({
         {filtered.length === 0 ? (
           <div className="empty">
             <SearchX size={28} style={{ color: "var(--mute)" }} />
-            <h3>{unreadOnly ? "No unread articles here" : "No articles match your filters"}</h3>
+            <h3>{unreadOnly
+                ? t("Không còn bài chưa đọc", "No unread articles here")
+                : t("Không có bài nào khớp bộ lọc", "No articles match your filters")}</h3>
             <p>
               {unreadOnly
-                ? "You have read everything that matches. Reset the filters to see it all."
-                : "Try widening the date range or enabling more sources."}
+                ? t(
+                    "Bạn đã đọc hết các bài khớp bộ lọc. Đặt lại bộ lọc để xem tất cả.",
+                    "You have read everything that matches. Reset the filters to see it all.",
+                  )
+                : t(
+                    "Hãy thử nới khoảng thời gian hoặc bật thêm nguồn.",
+                    "Try widening the date range or enabling more sources.",
+                  )}
             </p>
             <button className="btn" onClick={resetFilters}>
-              Reset filters
+              {t("Đặt lại bộ lọc", "Reset filters")}
             </button>
           </div>
         ) : (
@@ -911,9 +935,13 @@ export function FeedClient({
             {hasMoreArticles ? (
               <div className="load-more-wrap">
                 <button className="btn load-more-btn" onClick={loadMoreArticles} disabled={isLoadingMore}>
-                  {isLoadingMore ? "Loading..." : `Load ${Math.min(LOAD_MORE_LIMIT, articlesTotal - articles.length)} more`}
+                  {isLoadingMore ? t("Đang tải...", "Loading...") : t(`Tải thêm ${nextBatch} bài`, `Load ${nextBatch} more`)}
                 </button>
-                {loadMoreError ? <p className="load-more-error">{loadMoreError}</p> : null}
+                {loadMoreFailed ? (
+                  <p className="load-more-error">
+                    {t("Chưa tải thêm được bài viết. Hãy thử lại.", "Could not load articles. Please try again.")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </>
@@ -933,10 +961,10 @@ export function FeedClient({
           }}
         >
           <div className="drawer-content">
-            <button className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close">
+            <button className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label={t("Đóng", "Close")}>
               <X size={14} />
             </button>
-            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: 18, margin: 0 }}>Refine the feed</h3>
+            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: 18, margin: 0 }}>{t("Lọc feed", "Refine the feed")}</h3>
             <LeftFilters
               filters={filters}
               setFilters={setFilters}
@@ -949,7 +977,7 @@ export function FeedClient({
               style={{ background: "var(--ink)", color: "white", borderColor: "var(--ink)", height: 40 }}
               onClick={() => setDrawerOpen(false)}
             >
-              Show {filtered.length} articles
+              {t(`Xem ${filtered.length} bài`, `Show ${filtered.length} articles`)}
             </button>
           </div>
         </div>

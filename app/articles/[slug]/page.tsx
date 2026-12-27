@@ -12,6 +12,7 @@ import {
   getArticlePageData,
 } from "@/lib/articles";
 import { breadcrumbJsonLd, compactText, organizationJsonLd, SITE_NAME } from "@/lib/seo";
+import { getLocale } from "@/lib/locale";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
 
 type ArticlePageProps = {
@@ -69,10 +70,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const id = articleIdFromSlug(slug);
   if (!id) notFound();
 
-  const user = await getAuthenticatedUser();
+  const [user, locale] = await Promise.all([getAuthenticatedUser(), getLocale()]);
   const [data, savedSummary, isRead] = await Promise.all([
     getArticlePageData(slug),
-    getSavedArticleSummary(id),
+    getSavedArticleSummary(id, locale),
     isArticleRead(user?.id, id),
   ]);
   if (!data) notFound();
@@ -89,13 +90,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ];
 
   return (
-    <main lang="en">
+    <main lang={locale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <ArticleReader data={data} savedSummary={savedSummary} isRead={isRead} />
+      <ArticleReader data={data} savedSummary={savedSummary} isRead={isRead} locale={locale} />
     </main>
   );
 }

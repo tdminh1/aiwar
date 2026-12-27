@@ -3,7 +3,9 @@ import "server-only";
 import { load } from "cheerio";
 
 import { readTextList, requestToolOutput } from "@/lib/claude";
+import type { Locale } from "@/lib/i18n";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
+import { getOrCreateTranslation, getTranslations } from "@/lib/translations";
 import type { Article, ArticleSummary } from "@/lib/types";
 
 const TOOL_NAME = "emit_article_summary";
@@ -12,6 +14,10 @@ const TOOL_NAME = "emit_article_summary";
 const PAGE_TIMEOUT_MS = 8_000;
 const READER_TIMEOUT_MS = 8_000;
 const LLM_TIMEOUT_MS = 40_000;
+// A translation has to end this long after its request started.
+const TRANSLATION_DEADLINE_MS = 56_000;
+const TRANSLATION_TIMEOUT_MS = 30_000;
+const MIN_TRANSLATION_MS = 5_000;
 
 const MIN_ARTICLE_CHARS = 600;
 const MAX_ARTICLE_CHARS = 24_000;
@@ -28,6 +34,13 @@ const SUMMARY_COLUMNS = "summary, key_points, basis, generated_at";
 type SummaryArticle = Pick<Article, "id" | "title" | "excerpt" | "url" | "source_domain" | "published_at">;
 
 export class NotEnoughContentError extends Error {}
+
+/** Time left to translate a summary that may just have been written. The Vietnamese one is saved, so a retry is quick. */
+export function translationTimeout(startedAt: number) {
+  const timeLeft = startedAt + TRANSLATION_DEADLINE_MS - Date.now();
+  if (timeLeft < MIN_TRANSLATION_MS) throw new Error("No time left to translate the summary.");
+  return Math.min(TRANSLATION_TIMEOUT_MS, timeLeft);
+}
 
 /** Pulls the readable paragraphs out of an article page. */
 export function extractArticleText(html: string) {
@@ -155,8 +168,10 @@ function needsRetry(summary: ArticleSummary) {
   return summary.basis === "excerpt" && Date.now() - new Date(summary.generated_at).getTime() > EXCERPT_RETRY_MS;
 }
 
-/** Saved summary for server rendering. Never generates; null when there is none to show yet. */
-export async function getSavedArticleSummary(articleId: string): Promise<ArticleSummary | null> {
+const translatedFields = ({ summary, key_points }: ArticleSummary) => ({ summary, key_points });
+
+/** Saved summary for server rendering. Never generates; null when there is none in this language yet. */
+export async function getSavedArticleSummary(articleId: string, locale: Locale): Promise<ArticleSummary | null> {
   if (!hasSupabaseServerEnv()) return null;
 
   const { data, error } = await createSupabaseServerClient()
@@ -167,7 +182,12 @@ export async function getSavedArticleSummary(articleId: string): Promise<Article
 
   if (error || !data) return null;
   const summary = data as ArticleSummary;
-  return needsRetry(summary) ? null : summary;
+  if (needsRetry(summary)) return null;
+  if (locale === "vi") return summary;
+
+  const source = { id: articleId, generated_at: summary.generated_at };
+  const english = (await getTranslations<ReturnType<typeof translatedFields>>("article", [source])).get(articleId);
+  return english ? { ...summary, ...english } : null;
 }
 
 /**
@@ -204,6 +224,23 @@ export async function getOrCreateArticleSummary(articleId: string): Promise<Arti
   if (error) console.error("Could not save article summary:", error.message);
 
   return result;
+}
+
+/** The same summary in English, translated on first use. */
+export async function getOrCreateEnglishArticleSummary(articleId: string): Promise<ArticleSummary | null> {
+  const startedAt = Date.now();
+  const summary = await getOrCreateArticleSummary(articleId);
+  if (!summary) return null;
+
+  const { data } = await createSupabaseServerClient().from("articles").select("title").eq("id", articleId).maybeSingle();
+  const english = await getOrCreateTranslation(
+    "article",
+    { id: articleId, generated_at: summary.generated_at },
+    translatedFields(summary),
+    data?.title ?? "",
+    translationTimeout(startedAt),
+  );
+  return { ...summary, ...english };
 }
 
 /**

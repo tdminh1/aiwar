@@ -1,10 +1,12 @@
 import { ArrowRight, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { PaperArt } from "@/components/PaperArt";
 import { PaperSummary } from "@/components/PaperSummary";
 import { ReadToggle } from "@/components/ReadToggle";
 import { ReaderCloseButton } from "@/components/ReaderSheet";
-import { DAIR_LIST_URL, formatPaperDate, formatWeek } from "@/lib/paper-format";
+import { formatDate, type Locale, translator } from "@/lib/i18n";
+import { DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
 import { paperPath } from "@/lib/routing";
 import type { NextPaper, Paper, PaperSummary as PaperSummaryData } from "@/lib/types";
 
@@ -14,9 +16,11 @@ type PaperReaderProps = {
   /** Null for a guest, who has no reading progress. */
   isRead: boolean | null;
   next: NextPaper | null;
+  locale: Locale;
 };
 
-export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderProps) {
+export function PaperReader({ paper, savedSummary, isRead, next, locale }: PaperReaderProps) {
+  const t = translator(locale);
   const host = new URL(paper.url).hostname.replace(/^www\./, "");
 
   const loginPath = `/login?next=${encodeURIComponent(paperPath(paper))}`;
@@ -27,6 +31,7 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
         <ReaderCloseButton home="/papers" />
         <span className="reader-bar-source">{paper.arxiv_id ? "arXiv" : host}</span>
         <div className="reader-bar-links">
+          <LanguageSwitch />
           {paper.pdf_url ? (
             <a className="btn" href={paper.pdf_url} target="_blank" rel="noopener noreferrer">
               PDF
@@ -34,23 +39,23 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
             </a>
           ) : null}
           <a className="btn primary-btn" href={paper.url} target="_blank" rel="noopener noreferrer">
-            Original
+            {t("Bản gốc", "Original")}
             <ExternalLink size={14} />
           </a>
         </div>
       </div>
 
-      <article className="detail-shell story-page paper-page" lang="vi">
+      <article className="detail-shell story-page paper-page" lang={locale}>
         <PaperArt paper={paper} />
         <header className="story-header">
           <div className="article-meta detail-meta">
             <span>
-              #{paper.rank} tuần {formatWeek(paper)}
+              #{paper.rank} {t("tuần", "week of")} {formatWeek(paper, locale)}
             </span>
             {paper.published_at ? (
               <>
                 <span className="dot-sep">·</span>
-                <time dateTime={paper.published_at}>Đăng ngày {formatPaperDate(paper.published_at)}</time>
+                <time dateTime={paper.published_at}>{t("Đăng ngày", "Published")} {formatDate(paper.published_at, locale, { timeZone: "UTC" })}</time>
               </>
             ) : null}
             {isRead === null ? null : (
@@ -63,14 +68,19 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
 
         {/* Writing a new guide costs money, so only members can start one. */}
         {savedSummary || isRead !== null ? (
-          <PaperSummary key={paper.id} paperId={paper.id} initial={savedSummary} />
+          <PaperSummary key={`${paper.id}-${locale}`} paperId={paper.id} initial={savedSummary} />
         ) : (
           <section className="story-section">
-            <h2>Đọc nhanh paper</h2>
+            <h2>{t("Đọc nhanh paper", "Quick read")}</h2>
             <div className="paper-join">
-              <p>Paper này chưa có bản tóm tắt tiếng Việt. Đăng nhập để tạo bản tóm tắt.</p>
+              <p>
+                {t(
+                  "Paper này chưa có bản tóm tắt tiếng Việt. Đăng nhập để tạo bản tóm tắt.",
+                  "This paper has no English summary yet. Sign in to create one.",
+                )}
+              </p>
               <Link className="btn primary-btn" href={loginPath}>
-                Đăng nhập
+                {t("Đăng nhập", "Sign in")}
               </Link>
             </div>
           </section>
@@ -84,7 +94,7 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
         ) : null}
 
         <p className="paper-credit">
-          Paper do DAIR.AI chọn trong{" "}
+          {t("Paper do DAIR.AI chọn trong", "Picked by DAIR.AI in")}{" "}
           <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
             AI Papers of the Week
           </a>
@@ -93,9 +103,14 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
 
         {isRead === null && savedSummary ? (
           <aside className="paper-join">
-            <p>Đăng nhập để lưu paper đã đọc và theo dõi tin mới từ OpenAI, Anthropic, Google DeepMind.</p>
+            <p>
+              {t(
+                "Đăng nhập để lưu paper đã đọc và theo dõi tin mới từ OpenAI, Anthropic, Google DeepMind.",
+                "Sign in to keep track of papers you have read and follow news from OpenAI, Anthropic, and Google DeepMind.",
+              )}
+            </p>
             <Link className="btn primary-btn" href={loginPath}>
-              Đăng nhập
+              {t("Đăng nhập", "Sign in")}
             </Link>
           </aside>
         ) : null}
@@ -105,7 +120,7 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
           <Link className="paper-next" href={paperPath(next)} replace>
             <PaperArt paper={next} />
             <div>
-              <span>Đọc tiếp: #{next.rank}</span>
+              <span>{t("Đọc tiếp", "Next")}: #{next.rank}</span>
               <p lang={next.headline ? undefined : "en"}>{next.headline ?? next.title}</p>
             </div>
             <ArrowRight size={20} aria-hidden="true" />

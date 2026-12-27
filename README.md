@@ -107,6 +107,14 @@ npm run add:x-quote -- https://x.com/handle/status/1234567890
 
 The quote wall itself also has an add form — a "+" button next to "AI Voices on X" — but it only renders, and `POST /api/x-quotes/manual` only accepts requests, for a signed-in user whose email is in `ADMIN_EMAILS` (comma-separated, see [`lib/admin.ts`](./lib/admin.ts)). Everyone else signed in can view the quote wall but not post to it. This is a separate, session-based check from the `CRON_SECRET` bearer-token routes above, which stay open to anyone holding that secret (operator/automation use, not tied to a specific account).
 
+## Languages
+
+The interface is in Vietnamese (default) or English, chosen with the VI / EN switch and kept in the `locale` cookie. Addresses are the same in both languages, and search engines, which send no cookie, see the Vietnamese pages.
+
+- Write both texts where they are used: `t("Đăng nhập", "Sign in")`, with `t` from `useLocale()` in client components or `translator(await getLocale())` on the server (see [`lib/i18n.ts`](./lib/i18n.ts)).
+- `/`, `/login`, and `/digest*` are cached for everyone, so they cannot read the cookie. Their English copies live in `app/en`, and the rewrites in `next.config.ts` serve them.
+- Summaries are written in Vietnamese and translated into English with Claude, then saved in `summary_translations`. Articles and papers are translated when a member first opens them in English; weekly digests, two at a time after each `/api/crawl`. Run `supabase/20261227_summary_translations.sql` once before deploying; without it everything else works, but no English summary can be created.
+
 ## Article summaries
 
 Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it with Claude (same `ANTHROPIC_API_KEY` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.

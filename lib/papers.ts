@@ -5,9 +5,11 @@ import { cache } from "react";
 import { load } from "cheerio";
 import { XMLParser } from "fast-xml-parser";
 
+import type { Locale } from "@/lib/i18n";
 import { withoutLatex } from "@/lib/paper-format";
 import { compactText } from "@/lib/seo";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
+import { getTranslations } from "@/lib/translations";
 import type { NextPaper, Paper, PaperListItem } from "@/lib/types";
 
 // DAIR.AI's weekly list tells us which papers to follow and in what order. The
@@ -233,13 +235,21 @@ const readable = (paper: Paper): Paper => ({
   abstract: paper.abstract && withoutLatex(paper.abstract),
 });
 
+type SummaryTeaser = { headline: string; problem: string; generated_at: string };
+
+/** Replaces the Vietnamese teasers; a paper that is not translated yet has none. */
+async function teasersIn(locale: Locale, teasers: Map<string, SummaryTeaser>): Promise<Map<string, Omit<SummaryTeaser, "generated_at">>> {
+  if (locale === "vi") return teasers;
+  return getTranslations("paper", [...teasers].map(([id, { generated_at }]) => ({ id, generated_at })));
+}
+
 /** Papers of the latest weeks, newest week first, in the list's own order. */
-export async function getPapers(): Promise<{ papers: PaperListItem[]; failed: boolean }> {
+export async function getPapers(locale: Locale): Promise<{ papers: PaperListItem[]; failed: boolean }> {
   if (!hasSupabaseServerEnv()) return { papers: [], failed: true };
 
   const { data, error } = await createSupabaseServerClient()
     .from("papers")
-    .select(`${PAPER_COLUMNS}, paper_summaries(headline, problem)`)
+    .select(`${PAPER_COLUMNS}, paper_summaries(headline, problem, generated_at)`)
     .order("week_start", { ascending: false })
     .order("rank", { ascending: true })
     .limit(WEEKS_SHOWN * PAPERS_PER_WEEK);
@@ -249,10 +259,13 @@ export async function getPapers(): Promise<{ papers: PaperListItem[]; failed: bo
     return { papers: [], failed: true };
   }
 
-  const papers = (data ?? []).map((row) => {
-    const { paper_summaries: summary, ...paper } = row as unknown as Paper & {
-      paper_summaries: { headline: string; problem: string } | null;
-    };
+  const rows = (data ?? []) as unknown as Array<Paper & { paper_summaries: SummaryTeaser | null }>;
+  const teasers = await teasersIn(
+    locale,
+    new Map(rows.flatMap((row) => (row.paper_summaries ? [[row.id, row.paper_summaries]] : []))),
+  );
+  const papers = rows.map(({ paper_summaries: _saved, ...paper }) => {
+    const summary = teasers.get(paper.id);
     return {
       ...readable(paper),
       abstract: paper.abstract ? compactText(withoutLatex(paper.abstract), LIST_ABSTRACT_CHARS) : null,
@@ -296,13 +309,13 @@ export async function getSummarizedPapers() {
 }
 
 /** The paper after this one in the same week's list. */
-export async function getNextPaper(id: string): Promise<NextPaper | null> {
+export async function getNextPaper(id: string, locale: Locale): Promise<NextPaper | null> {
   const paper = await getPaper(id);
   if (!paper) return null;
 
   const { data, error } = await createSupabaseServerClient()
     .from("papers")
-    .select("id, title, rank, paper_summaries(headline)")
+    .select("id, title, rank, paper_summaries(headline, problem, generated_at)")
     .eq("week_start", paper.week_start)
     .gt("rank", paper.rank)
     .order("rank")
@@ -313,7 +326,8 @@ export async function getNextPaper(id: string): Promise<NextPaper | null> {
   if (!data) return null;
 
   const { paper_summaries: summary, ...next } = data as unknown as Omit<NextPaper, "headline"> & {
-    paper_summaries: { headline: string } | null;
+    paper_summaries: SummaryTeaser | null;
   };
-  return { ...next, title: withoutLatex(next.title), headline: summary?.headline ?? null };
+  const teasers = await teasersIn(locale, new Map(summary ? [[next.id, summary]] : []));
+  return { ...next, title: withoutLatex(next.title), headline: teasers.get(next.id)?.headline ?? null };
 }
