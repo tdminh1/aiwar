@@ -1,6 +1,7 @@
 import "server-only";
 
 import { load } from "cheerio";
+import { cache } from "react";
 
 import { extractArticleText, NotEnoughContentError, readThroughReader } from "@/lib/article-summary";
 import { readTextList, requestToolOutput } from "@/lib/openrouter";
@@ -156,7 +157,7 @@ function needsRetry(summary: PaperSummary) {
 }
 
 /** Saved summary for server rendering. Never generates; null when there is none to show yet. */
-export async function getSavedPaperSummary(paperId: string): Promise<PaperSummary | null> {
+export const getSavedPaperSummary = cache(async (paperId: string): Promise<PaperSummary | null> => {
   if (!hasSupabaseServerEnv()) return null;
 
   const { data, error } = await createSupabaseServerClient()
@@ -168,7 +169,7 @@ export async function getSavedPaperSummary(paperId: string): Promise<PaperSummar
   if (error || !data) return null;
   const summary = data as PaperSummary;
   return needsRetry(summary) ? null : summary;
-}
+});
 
 /** Returns a paper's summary, generating and saving it on first use. Null for an unknown paper. */
 export async function getOrCreatePaperSummary(paperId: string): Promise<PaperSummary | null> {

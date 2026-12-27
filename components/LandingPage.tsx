@@ -39,6 +39,7 @@ export function LandingPage() {
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#why-aiwar">Why AI War</a>
           <a href="#sources">Sources</a>
+          <Link href="/papers">AI Papers</Link>
           <Link href="/digest">Weekly Digest</Link>
         </nav>
         <Link className="landing-signin" href="/login">

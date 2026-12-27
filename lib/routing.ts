@@ -19,6 +19,10 @@ export function paperPath(paper: Pick<Paper, "id" | "title">) {
   return `/papers/${slugify(paper.title) || "paper"}-${paper.id}`;
 }
 
+export function paperUrl(paper: Pick<Paper, "id" | "title">) {
+  return absoluteUrl(paperPath(paper));
+}
+
 export function paperIdFromSlug(slug: string) {
   return slug.match(UUID_AT_END)?.[1] ?? null;
 }

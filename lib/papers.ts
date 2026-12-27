@@ -276,6 +276,25 @@ export const getPaper = cache(async (id: string | null): Promise<Paper | null> =
   return data ? readable(data as Paper) : null;
 });
 
+/** Papers with a finished Vietnamese guide: the ones worth finding in a search engine. */
+export async function getSummarizedPapers() {
+  if (!hasSupabaseServerEnv()) return [];
+  const { data, error } = await createSupabaseServerClient()
+    .from("papers")
+    .select("id, title, paper_summaries!inner(generated_at)")
+    .order("week_start", { ascending: false })
+    .order("rank")
+    .limit(1000);
+  if (error) throw error;
+
+  return (data ?? []).map((row) => {
+    const { paper_summaries: summary, ...paper } = row as unknown as Pick<Paper, "id" | "title"> & {
+      paper_summaries: { generated_at: string };
+    };
+    return { ...paper, title: withoutLatex(paper.title), generated_at: summary.generated_at };
+  });
+}
+
 /** The paper after this one in the same week's list. */
 export async function getNextPaper(id: string): Promise<NextPaper | null> {
   const paper = await getPaper(id);

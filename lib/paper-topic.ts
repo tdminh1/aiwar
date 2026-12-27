@@ -3,13 +3,13 @@ import type { Paper } from "@/lib/types";
 export type PaperTopic = "team" | "memory" | "improve" | "safety" | "harness" | "training" | "model";
 
 export const PAPER_TOPIC_NAMES: Record<PaperTopic, string> = {
-  team: "Multi-agent",
-  memory: "Memory & context",
-  improve: "Self-improvement",
-  safety: "Safety & trust",
-  harness: "Harness & coding",
-  training: "Training",
-  model: "Models & methods",
+  team: "Nhiều agent",
+  memory: "Bộ nhớ và ngữ cảnh",
+  improve: "Tự cải tiến",
+  safety: "An toàn AI",
+  harness: "Harness và lập trình",
+  training: "Huấn luyện",
+  model: "Mô hình và phương pháp",
 };
 
 // The first match wins, so narrow subjects come before broad ones.

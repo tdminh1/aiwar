@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -16,7 +16,8 @@ const SECTIONS = [
 const isCurrent = (pathname: string, section: (typeof SECTIONS)[number]) =>
   section.prefixes.some((prefix) => pathname.startsWith(prefix));
 
-export function FeedTopbar({ email, children }: { email: string; children?: ReactNode }) {
+/** `email` is null for a guest on a public page. */
+export function FeedTopbar({ email, children }: { email: string | null; children?: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -40,7 +41,7 @@ export function FeedTopbar({ email, children }: { email: string; children?: Reac
 
   return (
     <header className="feed-topbar">
-      <Link href="/feed"><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
+      <Link href={email === null ? "/" : "/feed"}><img src="/assets/aiwar-logo-mark.png" alt="AI War" /></Link>
       <nav className="topbar-tabs" aria-label="Sections">
         {SECTIONS.map((section) => (
           <Link key={section.href} href={section.href} aria-current={isCurrent(pathname, section) ? "page" : undefined}>
@@ -50,10 +51,18 @@ export function FeedTopbar({ email, children }: { email: string; children?: Reac
       </nav>
       {children}
       <div>
-        <small>{signOutError || email}</small>
-        <button onClick={signOut} disabled={isSigningOut} aria-label="Sign out">
-          <LogOut size={13} /> <span>{isSigningOut ? "Signing out" : "Sign out"}</span>
-        </button>
+        {email === null ? (
+          <Link className="btn" href={`/login?next=${encodeURIComponent(pathname)}`}>
+            <LogIn size={13} /> Sign in
+          </Link>
+        ) : (
+          <>
+            <small>{signOutError || email}</small>
+            <button onClick={signOut} disabled={isSigningOut} aria-label="Sign out">
+              <LogOut size={13} /> <span>{isSigningOut ? "Signing out" : "Sign out"}</span>
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

@@ -16,7 +16,7 @@ export default async function PaperSheetPage({ params }: { params: Promise<{ slu
   const [paper, savedSummary, isRead, next] = await Promise.all([
     getPaper(id),
     getSavedPaperSummary(id),
-    isArticleRead(user?.id, id, "papers"),
+    user ? isArticleRead(user.id, id, "papers") : null,
     getNextPaper(id),
   ]);
   if (!paper) notFound();

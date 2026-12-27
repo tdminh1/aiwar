@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getWeeklyDigestList } from "@/lib/digest";
-import { digestUrl } from "@/lib/routing";
+import { getSummarizedPapers } from "@/lib/papers";
+import { digestUrl, paperUrl } from "@/lib/routing";
 import { absoluteUrl } from "@/lib/seo";
 
 // Sitemaps are cached at build time by default; refresh so new weekly digests appear.
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const digests = (await getWeeklyDigestList()).filter((digest) => digest.status === "success");
+  const [allDigests, papers] = await Promise.all([getWeeklyDigestList(), getSummarizedPapers()]);
+  const digests = allDigests.filter((digest) => digest.status === "success");
 
   return [
     {
@@ -21,6 +23,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+    {
+      url: absoluteUrl("/papers"),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    ...papers.map((paper) => ({
+      url: paperUrl(paper),
+      lastModified: paper.generated_at,
+      changeFrequency: "yearly" as const,
+      priority: 0.7,
+    })),
     ...digests.map((digest) => ({
       url: digestUrl(digest),
       lastModified: digest.generated_at,

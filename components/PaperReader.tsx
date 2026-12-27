@@ -11,7 +11,8 @@ import type { NextPaper, Paper, PaperSummary as PaperSummaryData } from "@/lib/t
 type PaperReaderProps = {
   paper: Paper;
   savedSummary: PaperSummaryData | null;
-  isRead: boolean;
+  /** Null for a guest, who has no reading progress. */
+  isRead: boolean | null;
   next: NextPaper | null;
 };
 
@@ -37,49 +38,68 @@ export function PaperReader({ paper, savedSummary, isRead, next }: PaperReaderPr
         </div>
       </div>
 
-      <article className="detail-shell story-page paper-page">
+      <article className="detail-shell story-page paper-page" lang="vi">
         <PaperArt paper={paper} />
         <header className="story-header">
           <div className="article-meta detail-meta">
             <span>
-              #{paper.rank} of {formatWeek(paper)}
+              #{paper.rank} tuần {formatWeek(paper)}
             </span>
             {paper.published_at ? (
               <>
                 <span className="dot-sep">·</span>
-                <time dateTime={paper.published_at}>Published {formatPaperDate(paper.published_at)}</time>
+                <time dateTime={paper.published_at}>Đăng ngày {formatPaperDate(paper.published_at)}</time>
               </>
             ) : null}
-            <ReadToggle key={paper.id} articleId={paper.id} initialRead={isRead} kind="papers" />
+            {isRead === null ? null : (
+              <ReadToggle key={paper.id} articleId={paper.id} initialRead={isRead} kind="papers" />
+            )}
           </div>
-          <h1>{paper.title}</h1>
+          <h1 lang="en">{paper.title}</h1>
           {paper.authors.length ? <p className="paper-authors">{paper.authors.join(", ")}</p> : null}
         </header>
 
-        <PaperSummary key={paper.id} paperId={paper.id} initial={savedSummary} />
+        {/* Writing a new guide costs money, so only members can start one. */}
+        {savedSummary || isRead !== null ? (
+          <PaperSummary key={paper.id} paperId={paper.id} initial={savedSummary} />
+        ) : (
+          <section className="story-section">
+            <h2>Đọc nhanh paper</h2>
+            <p>Paper này chưa có bản tóm tắt tiếng Việt. Đăng nhập để tạo bản tóm tắt.</p>
+          </section>
+        )}
 
         {paper.abstract ? (
           <section className="story-section paper-abstract">
             <h2>Abstract</h2>
-            <p>{paper.abstract}</p>
+            <p lang="en">{paper.abstract}</p>
           </section>
         ) : null}
 
         <p className="paper-credit">
-          Selected by DAIR.AI in{" "}
+          Paper do DAIR.AI chọn trong{" "}
           <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
             AI Papers of the Week
           </a>
           .
         </p>
 
+        {isRead === null ? (
+          <aside className="paper-join">
+            <p>Đăng nhập để lưu paper đã đọc và theo dõi tin mới từ OpenAI, Anthropic, Google DeepMind.</p>
+            <Link className="btn primary-btn" href={`/login?next=${encodeURIComponent(paperPath(paper))}`}>
+              Đăng nhập
+            </Link>
+          </aside>
+        ) : null}
+
         {next ? (
           // Replaces this paper, so closing always leads back to the list.
           <Link className="paper-next" href={paperPath(next)} replace>
             <PaperArt paper={next} />
             <div>
-              <span>Next: #{next.rank}</span>
-              <p lang={next.headline ? "vi" : undefined}>{next.headline ?? next.title}</p>
+              <span>Đọc tiếp: #{next.rank}</span>
+              <p lang={next.headline ? undefined : "en"}>{next.headline ?? next.title}</p>
             </div>
             <ArrowRight size={20} aria-hidden="true" />
           </Link>

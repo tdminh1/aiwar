@@ -15,7 +15,8 @@ type PapersClientProps = {
   papers: PaperListItem[];
   failed: boolean;
   initialReadIds: string[];
-  email: string;
+  /** Null for a guest, who has no reading progress. */
+  email: string | null;
 };
 
 export function PapersClient({ papers, failed, initialReadIds, email }: PapersClientProps) {
@@ -38,35 +39,37 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
   return (
     <>
       <FeedTopbar email={email} />
-      <div className="papers-shell">
+      <div className="papers-shell" lang="vi">
         <header className="feed-head">
           <div className="feed-head-title">
-            <h1>AI papers</h1>
+            <h1>Paper AI nổi bật mỗi tuần</h1>
             <p>
-              Ten top papers each week, picked by{" "}
+              Mười paper mỗi tuần, tóm tắt bằng tiếng Việt, theo danh sách của{" "}
               <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
                 DAIR.AI
               </a>
             </p>
           </div>
-          <div className="feed-tools">
-            <button
-              type="button"
-              className={`unread-toggle ${unreadOnly ? "active" : ""}`}
-              onClick={() =>
-                setReadWhenFiltered(
-                  unreadOnly ? null : new Set(papers.filter((paper) => isRead(paper.id)).map((paper) => paper.id)),
-                )
-              }
-              aria-pressed={unreadOnly}
-            >
-              Unread
-            </button>
-          </div>
+          {email === null ? null : (
+            <div className="feed-tools">
+              <button
+                type="button"
+                className={`unread-toggle ${unreadOnly ? "active" : ""}`}
+                onClick={() =>
+                  setReadWhenFiltered(
+                    unreadOnly ? null : new Set(papers.filter((paper) => isRead(paper.id)).map((paper) => paper.id)),
+                  )
+                }
+                aria-pressed={unreadOnly}
+              >
+                Chưa đọc
+              </button>
+            </div>
+          )}
         </header>
 
         {weeks.length ? (
-          <nav className="paper-weeks" aria-label="Weeks">
+          <nav className="paper-weeks" aria-label="Tuần">
             {weeks.map((item) => (
               <button
                 key={item.start}
@@ -76,7 +79,7 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
               >
                 <span>{formatWeek(item.all[0])}</span>
                 <small>
-                  {item.read}/{item.all.length} read
+                  {email === null ? `${item.all.length} paper` : `Đã đọc ${item.read}/${item.all.length}`}
                 </small>
                 <i style={{ transform: `scaleX(${item.read / item.all.length})` }} aria-hidden="true" />
               </button>
@@ -86,23 +89,23 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
 
         {failed ? (
           <div className="empty">
-            <h3>Could not load papers</h3>
-            <p>Please reload the page in a moment.</p>
+            <h3>Chưa tải được danh sách paper</h3>
+            <p>Bạn tải lại trang sau ít phút nhé.</p>
           </div>
         ) : !week ? (
           <div className="empty">
-            <h3>No papers yet</h3>
-            <p>They will appear after the next scheduled crawl.</p>
+            <h3>Chưa có paper nào</h3>
+            <p>Paper mới sẽ xuất hiện sau lần cập nhật tới.</p>
           </div>
         ) : !shown.length ? (
           <div className="empty">
-            <h3>You have read all papers of this week</h3>
+            <h3>Bạn đã đọc hết paper tuần này</h3>
             {nextUnread ? (
               <button type="button" className="btn" onClick={() => setOpenWeek(nextUnread.start)}>
-                Go to {formatWeek(nextUnread.all[0])}
+                Xem tuần {formatWeek(nextUnread.all[0])}
               </button>
             ) : (
-              <p>New papers arrive every week.</p>
+              <p>Mỗi tuần sẽ có thêm paper mới.</p>
             )}
           </div>
         ) : (
@@ -124,18 +127,16 @@ function PaperCard({ paper, read }: { paper: PaperListItem; read: boolean }) {
       <div className="paper-card-body">
         {paper.headline ? (
           <>
-            <h2 lang="vi">{paper.headline}</h2>
-            <p className="paper-card-title">{paper.title}</p>
+            <h2>{paper.headline}</h2>
+            <p className="paper-card-title" lang="en">{paper.title}</p>
             {paper.rank === 1 && paper.problem ? (
-              <p className="paper-card-text" lang="vi">
-                {paper.problem}
-              </p>
+              <p className="paper-card-text">{paper.problem}</p>
             ) : null}
           </>
         ) : (
           <>
-            <h2>{paper.title}</h2>
-            {paper.abstract ? <p className="paper-card-text">{paper.abstract}</p> : null}
+            <h2 lang="en">{paper.title}</h2>
+            {paper.abstract ? <p className="paper-card-text" lang="en">{paper.abstract}</p> : null}
           </>
         )}
         <div className="article-meta">
@@ -144,7 +145,7 @@ function PaperCard({ paper, read }: { paper: PaperListItem; read: boolean }) {
           {read ? (
             <span className="read-mark">
               <Check size={12} strokeWidth={2.5} />
-              Read
+              Đã đọc
             </span>
           ) : null}
         </div>

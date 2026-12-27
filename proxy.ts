@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/feed", "/articles", "/papers", "/topics", "/reset-password"];
+// /papers is public; it stays in the matcher below so members' sessions are refreshed there too.
+const PROTECTED_PREFIXES = ["/feed", "/articles", "/topics", "/reset-password"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
