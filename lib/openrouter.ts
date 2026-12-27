@@ -67,21 +67,29 @@ export async function requestToolOutput(request: ToolRequest) {
   return { output, model: payload.model || model };
 }
 
+// Tool-call markup the model sometimes leaks into a value, e.g. <parameter name="results">.
+const PARAMETER_TAG = /<\/?parameter\b[^>]*>/gi;
+
+function parseList(raw: string): unknown {
+  const text = raw.replace(PARAMETER_TAG, "").trim();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text.split(/\n|<\/?[a-z_]+>/i).map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, ""));
+  }
+}
+
 /**
  * Reads a list field from tool output. The model sometimes sends the list as
- * one string (JSON, tagged items, or lines) instead of an array. Throws when
- * nothing usable is left, so an incomplete answer is never saved.
+ * one string (JSON, tagged items, or lines), bare or as the only array item.
+ * Throws when nothing usable is left, so an incomplete answer is never saved.
  */
 export function readTextList(output: Record<string, unknown>, name: string) {
   let value = output[name];
-  if (typeof value === "string") {
-    const text = value.trim();
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = text.split(/\n|<\/?[a-z_]+>/i).map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, ""));
-    }
+  if (Array.isArray(value) && value.length === 1 && typeof value[0] === "string" && /^\s*[[<]/.test(value[0])) {
+    value = value[0];
   }
+  if (typeof value === "string") value = parseList(value);
 
   const items = Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)

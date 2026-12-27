@@ -94,9 +94,12 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
       "Use only facts stated in the given text. Never add numbers, names, comparisons, or claims that are not there.",
       "Give a number only together with what it measures and what it is compared with.",
       "Never make a claim stronger than the paper does: attribute findings to the authors, keep their uncertainty, and say when a result holds only in a specific setting.",
+      "Many papers test several models or variants: when a result holds only for some of them, name which, and never present it as general.",
+      "When a count or average covers several rival methods together, name all of them, not just one.",
       "Be balanced: never report only the comparisons the proposed method wins. When it loses to or ties with another method on a measure you report, say so in the same bullet.",
       "Say that something holds for all cases, or that every component helps, only if the text shows no exception.",
-      "Keep sentences under 30 words, one idea each. Leave out internal component names, file names, and lists of steps.",
+      "Length limits count syllables, i.e. chunks separated by spaces: 'mô hình ngôn ngữ' is 4. They are strict: drop secondary details to stay within them.",
+      "Keep sentences under 25 syllables, one idea each. Leave out internal component names, file names, and lists of steps.",
       "Explain in your own words instead of translating passages.",
       "Keep model, method, dataset, and people names, plus common AI terms (agent, benchmark, token, fine-tuning), in their original form.",
       "Use Vietnamese number formatting (100.000; 45,5%), but never alter version numbers such as GPT-5.6.",
@@ -105,21 +108,21 @@ async function summarize(paper: SummaryPaper, text: string, basis: PaperSummary[
     ].join(" "),
     user: JSON.stringify({ title: paper.title, abstract: paper.abstract, text }) + `\n\nCall ${TOOL_NAME} with the reading guide.`,
     properties: {
-      headline: field("The paper's main takeaway in one Vietnamese sentence, at most 28 words."),
-      problem: field("What problem the paper addresses and why it is hard, in 2-3 short Vietnamese sentences, at most 60 words in total."),
+      headline: field("The paper's main takeaway in one Vietnamese sentence, at most 25 syllables."),
+      problem: field("What problem the paper addresses and why it is hard, in 2 short Vietnamese sentences, at most 50 syllables in total."),
       approach: field(
-        "How the authors approach it, explained simply in 3-4 short Vietnamese sentences, at most 80 words in total. Give the core idea, not every mechanism. Use an everyday comparison only if it is accurate.",
+        "How the authors approach it, explained simply in 3 short Vietnamese sentences, at most 75 syllables in total. Give the core idea, not every mechanism. Use an everyday comparison only if it is accurate.",
       ),
       results: {
         type: "array",
         items: { type: "string" },
-        description: `${full ? "3-4" : "1-3"} Vietnamese bullet points with the main results, including the most important one where the method does not win, if any. One result per bullet, at most 35 words.`,
+        description: `${full ? "3-4" : "1-3"} Vietnamese bullet points with the main results, including the most important one where the method does not win, if any. One result per bullet in one sentence, at most 35 syllables, with its key number when the text gives one.`,
       },
       limitations: field(
-        "In 1-3 short Vietnamese sentences, at most 50 words in total, the limitations the authors state, or clear limits of what they tested. If the text gives neither, say that the text does not state any.",
+        "In 1-2 short Vietnamese sentences, at most 45 syllables in total, the limitations the authors state, or clear limits of what they tested. If the text gives neither, say that the text does not state any.",
       ),
       significance: field(
-        "Why this could matter in practice and to whom, in 1-2 short Vietnamese sentences, at most 40 words in total, without going beyond what the results support.",
+        "Why this could matter in practice and to whom, in 1 short Vietnamese sentence, at most 30 syllables, without going beyond what the results support.",
       ),
     },
   });
