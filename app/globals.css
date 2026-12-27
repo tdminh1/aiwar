@@ -3700,6 +3700,94 @@ button { font-family: inherit; cursor: pointer; }
 .industry-header p { max-width: 60ch; margin: 16px 0 0; font-size: 18px; line-height: 1.55; }
 .industry-empty { padding: 40px 0; border-top: 1px solid var(--ink); font-size: 17px; }
 
+/* The skyline: a building per industry, a window per case. */
+.skyline, .industry-scene { --sky: #b9dfe9; --ground: #7fa7a0; --line: #24303f; }
+.skyline.is-night, .industry-scene.is-night { --sky: #18233c; --ground: #0e1628; --line: #5d6f8f; }
+.skyline { width: min(100vw - 48px, 1340px); margin-left: 50%; transform: translateX(-50%); }
+.skyline-street { position: relative; }
+.skyline ul { position: relative; display: flex; align-items: flex-end; margin: 0; padding: 26px 14px 0; list-style: none; }
+.skyline li { flex: 1 1 0; min-width: 0; }
+.skyline li > a { position: relative; display: block; text-align: center; }
+.skyline-sky { position: absolute; inset: 0 0 58px; border-radius: 20px; background: var(--sky); overflow: hidden; transition: background-color 600ms; }
+.skyline-road { position: absolute; inset: auto 0 0; height: 30px; border-top: 6px solid var(--ground); background: #34404f; transition: border-color 600ms; }
+.skyline-road::after { content: ""; position: absolute; inset: 11px 0 auto; height: 2px; background: repeating-linear-gradient(90deg, #fff6e0 0 18px, transparent 18px 38px); opacity: 0.6; }
+.skyline-sun { position: absolute; top: 24px; right: 7%; width: 58px; height: 58px; border-radius: 50%; background: #ffc83d; transition: background-color 600ms, box-shadow 600ms; }
+.is-night .skyline-sun { background: var(--sky); box-shadow: inset -14px -6px 0 #fff6e0; }
+.skyline-cloud { position: absolute; top: 34px; left: 5%; width: 118px; fill: #fff; opacity: 0.85; transition: opacity 600ms; }
+.skyline-cloud + .skyline-cloud { top: 72px; left: 61%; width: 84px; }
+.is-night .skyline-cloud { opacity: 0.08; }
+.skyline-plane { position: absolute; top: 22px; left: 0; width: 100%; transform: translateX(38%); }
+.skyline-plane svg { display: block; width: 78px; }
+.skyline-truck { position: absolute; bottom: 5px; left: 0; width: 100%; transform: translateX(26%); }
+.skyline-truck svg { display: block; width: 46px; }
+
+.building { display: block; width: 100%; height: auto; overflow: visible; transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 50% 100%; }
+.building .wall { fill: var(--wall); transition: fill 600ms; }
+.is-night .building .wall { fill: color-mix(in srgb, var(--wall) 58%, #0e1628); }
+.building .window { fill: #ffe9b0; transition: fill 350ms; }
+.is-night .building .window { fill: #ffffff1f; }
+.is-night .building .window.lit { fill: #ffd34f; }
+.skyline .building { margin-bottom: 30px; }
+.skyline-name { display: block; margin: 0 -4px; padding-top: 10px; font-family: var(--font-body); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.skyline-count { display: block; height: 32px; font-size: 14px; font-variant-numeric: tabular-nums; color: #5f5f5d; }
+.skyline li.is-dark .skyline-name, .skyline li.is-dark .skyline-count { color: #6b6b69; font-weight: 400; }
+.skyline-card { display: none; }
+.skyline-key { max-width: 76ch; margin: 8px 0 0; color: #5f5f5d; font-size: 14px; line-height: 1.55; }
+
+.stories { margin: 56px 0 72px; }
+.stories h2, .industry-list-title { margin: 0; font-family: var(--font-headline), var(--font-sans); font-size: clamp(26px, 3.2vw, 38px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+.stories header p { margin: 10px 0 0; font-size: 17px; line-height: 1.5; }
+.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin: 28px 0 0; padding: 0; list-style: none; }
+.stories li > a { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; height: 100%; padding-top: 16px; border-top: 3px solid var(--ember); }
+.stories small { color: #5f5f5d; font-size: 14px; }
+.stories h3 { margin: 0; font-family: var(--font-headline), var(--font-sans); font-size: 22px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.22; text-wrap: balance; }
+.stories li p { margin: 0; font-size: 15px; line-height: 1.6; }
+.stories li a > span { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; min-height: 32px; font-size: 14px; font-weight: 600; }
+.stories li svg { transition: transform 200ms; }
+.industry-list-title { margin-bottom: 20px; }
+
+.industry-hero { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: center; gap: 32px 56px; margin-bottom: 32px; }
+.industry-hero .industry-header { margin: 0 0 12px; }
+.industry-scene { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 320px; padding: 20px 0 10px; border-radius: 20px; background: var(--sky); overflow: hidden; transition: background-color 600ms; }
+.industry-scene::after { content: ""; position: absolute; inset: auto 0 0; height: 10px; background: var(--ground); transition: background-color 600ms; }
+.industry-scene .building { width: auto; max-width: 62%; height: 100%; }
+
+@media (min-width: 1240px) and (hover: hover) {
+  .skyline li > a:hover .skyline-card, .skyline li > a:focus-visible .skyline-card {
+    position: absolute; z-index: 2; bottom: calc(100% - 96px); left: 50%; display: grid; gap: 4px; width: 236px; padding: 14px 16px;
+    border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgb(14 22 40 / 0.22); font-size: 13px; line-height: 1.4; text-align: left; transform: translateX(-50%); pointer-events: none;
+  }
+  .skyline-card strong { margin-bottom: 4px; font-size: 15px; }
+  .skyline-card > span { display: flex; justify-content: space-between; gap: 12px; }
+  .skyline li:nth-child(-n + 2) > a .skyline-card { left: 0 !important; transform: none !important; }
+  .skyline li:nth-last-child(-n + 2) > a .skyline-card { right: 0; left: auto !important; transform: none !important; }
+}
+@media (hover: hover) {
+  .skyline li > a:hover .skyline-name { color: #a83c05; text-decoration: underline; text-underline-offset: 3px; }
+  .stories li a:hover h3 { color: #a83c05; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skyline li .building { animation: building-rise 700ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  .skyline li:nth-child(3n + 2) .building { animation-delay: 90ms; }
+  .skyline li:nth-child(3n) .building { animation-delay: 180ms; }
+  .skyline li > a:hover .building { transform: scaleY(1.04); }
+  .skyline-plane { animation: scene-cross 26s linear 2; }
+  .skyline-truck { animation: scene-cross 18s linear 3; }
+  .building .blades { animation: blades-turn 9s linear infinite; transform-origin: 36px -38px; }
+  .building .hoist { animation: hoist 5s ease-in-out infinite alternate; }
+  .building .smoke circle { animation: smoke 5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .building .smoke circle:nth-child(2) { animation-delay: -1.7s; }
+  .building .smoke circle:nth-child(3) { animation-delay: -3.4s; }
+  .stories ul { animation: stories-in 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .stories li a:hover svg { transform: translateX(4px); }
+}
+@keyframes building-rise { from { transform: scaleY(0); } }
+@keyframes scene-cross { from { transform: translateX(-10%); } to { transform: translateX(101%); } }
+@keyframes blades-turn { to { transform: rotate(360deg); } }
+@keyframes hoist { to { transform: translate(-12px, -5px); } }
+@keyframes smoke { from { opacity: 0.8; transform: scale(0.5); } to { opacity: 0; transform: translate(12px, -22px) scale(1.5); } }
+@keyframes stories-in { from { opacity: 0; transform: translateY(10px); } }
+
 .industry-list { margin: 0; padding: 0; border-top: 1px solid var(--ink); list-style: none; }
 .industry-list li { border-bottom: 1px solid var(--rule); }
 .industry-list a {
@@ -3709,7 +3797,7 @@ button { font-family: inherit; cursor: pointer; }
   gap: 8px 40px;
   padding: 22px 0;
 }
-.industry-list h2 {
+.industry-list h3 {
   margin: 0;
   font-family: var(--font-headline), var(--font-sans);
   font-size: 30px;
@@ -3724,10 +3812,10 @@ button { font-family: inherit; cursor: pointer; }
 .industry-list span { min-width: 96px; color: #6b6b69; font-size: 14px; text-align: right; }
 .industry-list strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
-  .industry-list a:hover h2 { color: #c2470a; transform: translateX(10px); }
+  .industry-list a:hover h3 { color: #c2470a; transform: translateX(10px); }
 }
 
-.case-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.case-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .case-filters button {
   min-height: 40px;
   padding: 0 14px;
@@ -3749,6 +3837,7 @@ button { font-family: inherit; cursor: pointer; }
   grid-template-rows: auto 1fr;
   gap: 12px 56px;
   padding: 28px 0 32px;
+  scroll-margin-top: var(--topbar-height);
   border-top: 1px solid var(--ink);
 }
 .case header p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font-size: 15px; }
@@ -3782,10 +3871,15 @@ button { font-family: inherit; cursor: pointer; }
 
 @media (max-width: 800px) {
   .industry-page { padding: 28px 18px 64px; }
+  .industry-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 24px; }
+  .industry-scene { height: 220px; }
+  .stories { margin: 40px 0 48px; }
+  .stories ul { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .stories li a > span { min-height: 44px; }
   .industry-header { margin-bottom: 28px; }
   .industry-header p { font-size: 17px; }
   .industry-list a { grid-template-columns: minmax(0, 1fr) auto; padding: 18px 0; }
-  .industry-list h2 { font-size: 24px; }
+  .industry-list h3 { font-size: 24px; }
   .industry-list span { grid-column: 2; grid-row: 1; min-width: 0; }
   .industry-list a > div { grid-column: 1 / -1; }
   /* One line to swipe, reaching the edges of the screen. */
@@ -3802,6 +3896,15 @@ button { font-family: inherit; cursor: pointer; }
   .topbar-tabs { gap: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .industry-list h2 { transition: none; }
-  .industry-list a:hover h2 { transform: none; }
+  .industry-list h3 { transition: none; }
+  .industry-list a:hover h3 { transform: none; }
+}
+
+/* Too narrow for every building at once: the street is swiped sideways. */
+@media (max-width: 1239px) {
+  .skyline { width: auto; margin: 0 calc(50% - 50vw); transform: none; overflow-x: auto; scrollbar-width: none; }
+  .skyline-street { width: max-content; min-width: 100%; padding: 0; }
+  .skyline-sky { border-radius: 0; }
+  .skyline ul { width: max-content; min-width: 100%; }
+  .skyline li { flex: 1 0 auto; width: 88px; }
 }

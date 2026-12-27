@@ -5,15 +5,14 @@ import { notFound } from "next/navigation";
 import { CaseList } from "@/components/CaseList";
 import { CaseCredits, industriesTitle, IndustryPage } from "@/components/IndustriesView";
 import { type Locale, localePath, translator } from "@/lib/i18n";
-import { findIndustry, type Industry, type IndustryCase } from "@/lib/industries";
+import { findIndustry, type Industry, type IndustryCase, inSentence } from "@/lib/industries";
 import { getIndustries, getIndustryCases } from "@/lib/industry-cases";
 import { industryPath } from "@/lib/routing";
 import { absoluteUrl, breadcrumbJsonLd, compactText, pageAlternates, SITE_NAME } from "@/lib/seo";
 
 /** "AI trong ngành bán lẻ và nhà hàng" or "AI in retail and restaurants". */
 export function industryTitle(industry: Industry, locale: Locale) {
-  const name = industry.name[locale];
-  return `${translator(locale)("AI trong ngành", "AI in")} ${name[0].toLowerCase()}${name.slice(1)}`;
+  return `${translator(locale)("AI trong ngành", "AI in")} ${inSentence(industry.name[locale])}`;
 }
 
 /** The first few companies, for a sentence such as "at Walmart, Etsy, and others". */
@@ -76,17 +75,17 @@ export async function IndustryView({ slug, locale }: { slug: string; locale: Loc
           <ArrowLeft size={14} /> {t("Tất cả các ngành", "All industries")}
         </Link>
       </nav>
-      <header className="industry-header">
-        <h1>{title}</h1>
-        <p>
-          {t(
-            `${cases.length} ví dụ có thật, từ ${someCompanies(cases)} và các doanh nghiệp khác.`,
-            `${cases.length} real examples, from ${someCompanies(cases)}, and others.`,
-          )}
-        </p>
-      </header>
-
-      <CaseList cases={cases} />
+      <CaseList slug={slug} cases={cases}>
+        <header className="industry-header">
+          <h1>{title}</h1>
+          <p>
+            {t(
+              `${cases.length} ví dụ có thật, từ ${someCompanies(cases)} và các doanh nghiệp khác.`,
+              `${cases.length} real examples, from ${someCompanies(cases)}, and others.`,
+            )}
+          </p>
+        </header>
+      </CaseList>
       <CaseCredits locale={locale} />
 
       <nav className="industry-others" aria-labelledby="other-industries">

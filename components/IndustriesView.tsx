@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Skyline, type SkylineStory } from "@/components/Skyline";
 import { type Locale, localePath, translator } from "@/lib/i18n";
-import { CASE_SOURCES } from "@/lib/industries";
+import { CASE_SOURCES, countPurposes, type IndustryCase, type Purpose, PURPOSES } from "@/lib/industries";
 import { getIndustries } from "@/lib/industry-cases";
 import { industryPath } from "@/lib/routing";
 import { absoluteUrl, breadcrumbJsonLd, pageAlternates, SITE_NAME } from "@/lib/seo";
@@ -11,6 +12,8 @@ import { absoluteUrl, breadcrumbJsonLd, pageAlternates, SITE_NAME } from "@/lib/
 const headlineFont = Bricolage_Grotesque({ subsets: ["latin", "vietnamese"], variable: "--font-headline" });
 
 const COMPANIES_NAMED = 4;
+const USES_NAMED = 2;
+const STORIES_SHOWN = 3;
 
 export const industriesTitle = (locale: Locale) => translator(locale)("AI theo ngành", "AI by industry");
 
@@ -67,10 +70,28 @@ export async function industriesMetadata(locale: Locale): Promise<Metadata> {
   };
 }
 
-/** The /industries page, in either language: a directory with one line per industry. */
+type Listed = { slug: string; item: IndustryCase };
+
+/** The newest cases with a measured figure, each from another industry. The companies' own accounts come before vendors'. */
+function pickStories(listed: Listed[]): SkylineStory[] {
+  const rank = ({ item }: Listed) => (item.resultBasis === "measured" && /\d/.test(item.result) ? 0 : 2) + (item.reportedBy === "vendor" ? 1 : 0);
+  const byRank = (a: Listed, b: Listed) => rank(a) - rank(b) || (b.item.publishedAt ?? "").localeCompare(a.item.publishedAt ?? "");
+  const picked: Listed[] = [];
+  for (const candidate of listed.filter(({ item }) => item.result).sort(byRank)) {
+    if (picked.length === STORIES_SHOWN) break;
+    if (!picked.some(({ slug, item }) => slug === candidate.slug || item.company === candidate.item.company)) picked.push(candidate);
+  }
+  return picked.map(({ slug, item: { id, company, title, result, resultBasis } }) => ({ slug, id, company, title, result, resultBasis }));
+}
+
+/** The /industries page, in either language: the whole picture first, then one line per industry. */
 export async function IndustriesView({ locale }: { locale: Locale }) {
   const t = translator(locale);
   const industries = await getIndustries(locale);
+  const listed = industries.flatMap(({ industry, cases }) => cases.map((item) => ({ slug: industry.slug, item })));
+  const companyCount = new Set(listed.map(({ item }) => item.company)).size;
+  const stories: Partial<Record<Purpose | "all", SkylineStory[]>> = { all: pickStories(listed) };
+  for (const { id } of countPurposes(listed.map(({ item }) => item))) stories[id] = pickStories(listed.filter(({ item }) => item.purpose === id));
   const jsonLd = breadcrumbJsonLd([
     { name: SITE_NAME, path: localePath("/", locale) },
     { name: industriesTitle(locale), path: localePath("/industries", locale) },
@@ -85,24 +106,32 @@ export async function IndustriesView({ locale }: { locale: Locale }) {
       <header className="industry-header">
         <h1>{t("Ngành của bạn đang dùng AI vào việc gì?", "What is your industry using AI for?")}</h1>
         <p>
-          {t(
-            "Chọn một ngành để xem các doanh nghiệp có thật đã dùng AI ra sao và thu được gì.",
-            "Pick an industry to see how real companies use AI and what they got out of it.",
-          )}
+          {listed.length
+            ? t(
+                `${listed.length} ví dụ có thật từ ${companyCount} doanh nghiệp và tổ chức trong ${industries.length} ngành. Chọn một việc để xem ngành nào đang dùng AI cho việc đó, hoặc bấm vào tòa nhà để vào từng ngành.`,
+                `${listed.length} real examples from ${companyCount} companies and organizations in ${industries.length} industries. Pick a use to see which industries apply AI to it, or open a building to visit its industry.`,
+              )
+            : null}
         </p>
       </header>
 
       {industries.length ? (
         <>
+          <Skyline
+            industries={industries.map(({ industry, cases }) => ({ slug: industry.slug, purposes: cases.map((item) => item.purpose) }))}
+            stories={stories}
+          />
+          <h2 className="industry-list-title">{t("Từng ngành dùng AI vào việc gì", "What each industry uses AI for")}</h2>
           <ul className="industry-list">
             {industries.map(({ industry, cases }) => {
               const companies = [...new Set(cases.map((item) => item.company))];
+              const uses = countPurposes(cases).sort((a, b) => b.count - a.count).slice(0, USES_NAMED);
               return (
                 <li key={industry.slug}>
                   <Link href={industryPath(industry.slug, locale)}>
-                    <h2>{industry.name[locale]}</h2>
+                    <h3>{industry.name[locale]}</h3>
                     <div>
-                      <p>{cases[0].title}</p>
+                      <p>{uses.map(({ id, count }) => `${PURPOSES[id][locale]} (${count})`).join(", ")}</p>
                       <small>{companies.slice(0, COMPANIES_NAMED).join(", ")}</small>
                     </div>
                     <span><strong>{cases.length}</strong> {t("ứng dụng", "examples")}</span>

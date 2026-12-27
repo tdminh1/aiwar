@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { IndustryBuilding } from "@/components/IndustryBuilding";
 import { useLocale } from "@/components/LocaleProvider";
 import type { Locale } from "@/lib/i18n";
-import { CASE_SOURCES, type IndustryCase, type Purpose, PURPOSES, type Reporter, type ResultBasis } from "@/lib/industries";
+import { CASE_SOURCES, countPurposes, type IndustryCase, isPurpose, type Purpose, PURPOSES, type Reporter, type ResultBasis } from "@/lib/industries";
 
-const RESULT_NAMES: Record<ResultBasis, Record<Locale, string>> = {
+export const RESULT_NAMES: Record<ResultBasis, Record<Locale, string>> = {
   measured: { vi: "Kết quả", en: "Result" },
   pilot: { vi: "Kết quả thử nghiệm", en: "Pilot result" },
   estimate: { vi: "Kết quả ước tính", en: "Estimated result" },
@@ -25,7 +26,7 @@ function Case({ item }: { item: IndustryCase }) {
   const { locale, t } = useLocale();
   const note = REPORTER_NOTES[item.reportedBy];
   return (
-    <article className="case">
+    <article className="case" id={`case-${item.id}`}>
       <header>
         <p>
           <strong>{item.company}</strong>
@@ -59,29 +60,68 @@ function Case({ item }: { item: IndustryCase }) {
   );
 }
 
-/** An industry's cases, with a filter for what the AI is used for. */
-export function CaseList({ cases }: { cases: IndustryCase[] }) {
+type PurposeFilterProps = {
+  cases: { purpose: Purpose }[];
+  purpose: Purpose | null;
+  onChange: (purpose: Purpose | null) => void;
+};
+
+/** Buttons for what the AI is used for, each with its number of cases. */
+export function PurposeFilter({ cases, purpose, onChange }: PurposeFilterProps) {
   const { locale, t } = useLocale();
+  const purposes = countPurposes(cases);
+  if (purposes.length < 2) return null;
+
+  return (
+    <div className="case-filters" role="group" aria-label={t("Lọc theo việc AI làm", "Filter by what the AI does")}>
+      <button type="button" aria-pressed={!purpose} onClick={() => onChange(null)}>
+        {t("Tất cả", "All")} <span>{cases.length}</span>
+      </button>
+      {purposes.map(({ id, count }) => (
+        <button key={id} type="button" aria-pressed={purpose === id} onClick={() => onChange(id)}>
+          {PURPOSES[id][locale]} <span>{count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type CaseListProps = {
+  slug: string;
+  cases: IndustryCase[];
+  /** The page's heading, shown beside the industry's building. */
+  children: ReactNode;
+};
+
+/** An industry's building and its cases, with a filter for what the AI is used for. */
+export function CaseList({ slug, cases, children }: CaseListProps) {
   const [purpose, setPurpose] = useState<Purpose | null>(null);
-  const purposes = (Object.keys(PURPOSES) as Purpose[])
-    .map((id) => ({ id, count: cases.filter((item) => item.purpose === id).length }))
-    .filter(({ count }) => count);
   const shown = purpose ? cases.filter((item) => item.purpose === purpose) : cases;
+
+  useEffect(() => {
+    // /industries links here with the use its reader chose, such as #customers.
+    const readHash = () => {
+      const id = window.location.hash.slice(1);
+      if (isPurpose(id) && cases.some((item) => item.purpose === id)) setPurpose(id);
+    };
+    const frame = requestAnimationFrame(readHash);
+    window.addEventListener("hashchange", readHash);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", readHash);
+    };
+  }, [cases]);
 
   return (
     <>
-      {purposes.length > 1 ? (
-        <div className="case-filters" role="group" aria-label={t("Lọc theo việc AI làm", "Filter by what the AI does")}>
-          <button type="button" aria-pressed={!purpose} onClick={() => setPurpose(null)}>
-            {t("Tất cả", "All")} <span>{cases.length}</span>
-          </button>
-          {purposes.map(({ id, count }) => (
-            <button key={id} type="button" aria-pressed={purpose === id} onClick={() => setPurpose(id)}>
-              {PURPOSES[id][locale]} <span>{count}</span>
-            </button>
-          ))}
+      <div className="industry-hero">
+        {children}
+        <div className={purpose ? "industry-scene is-night" : "industry-scene"}>
+          <span className="skyline-sun" />
+          <IndustryBuilding slug={slug} purposes={cases.map((item) => item.purpose)} lit={purpose} />
         </div>
-      ) : null}
+      </div>
+      <PurposeFilter cases={cases} purpose={purpose} onChange={setPurpose} />
       <div className="case-list">
         {shown.map((item) => <Case key={item.id} item={item} />)}
       </div>

@@ -352,6 +352,7 @@ type CaseRow = {
   purpose: Purpose;
   result_basis: ResultBasis;
   reported_by: Reporter;
+  published_at: string | null;
   content: Record<Locale, CaseText>;
 };
 
@@ -362,7 +363,7 @@ const getSummarizedCases = cache(async (): Promise<CaseRow[]> => {
   for (let from = 0; ; from += PAGE_ROWS) {
     const { data, error } = await createSupabaseServerClient()
       .from(TABLE)
-      .select("id, source, url, industry, company, purpose, result_basis, reported_by, content")
+      .select("id, source, url, industry, company, purpose, result_basis, reported_by, published_at, content")
       .not("content", "is", null)
       .order("published_at", { ascending: false, nullsFirst: false })
       .order("position")
@@ -377,7 +378,7 @@ const getSummarizedCases = cache(async (): Promise<CaseRow[]> => {
   }
 });
 
-const inLocale = ({ content, result_basis, reported_by, id, source, url, company, purpose }: CaseRow, locale: Locale): IndustryCase => ({
+const inLocale = ({ content, result_basis, reported_by, published_at, id, source, url, company, purpose }: CaseRow, locale: Locale): IndustryCase => ({
   id,
   source,
   url,
@@ -385,6 +386,7 @@ const inLocale = ({ content, result_basis, reported_by, id, source, url, company
   purpose,
   resultBasis: result_basis,
   reportedBy: reported_by,
+  publishedAt: published_at,
   ...content[locale],
 });
 
