@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { getWeeklyDigestList } from "@/lib/digest";
 import { formatWeekRange } from "@/lib/digest-format";
 import { type Locale, localePath, translator } from "@/lib/i18n";
@@ -48,13 +47,6 @@ export async function DigestListView({ locale }: { locale: Locale }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-
-      <nav className="detail-nav" aria-label="Breadcrumb">
-        <Link href={localePath("/", locale)}>AI War</Link>
-        <span>/</span>
-        <span>{name}</span>
-        <LanguageSwitch />
-      </nav>
 
       <div className="story-page">
         <header className="story-header">
