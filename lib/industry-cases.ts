@@ -208,6 +208,8 @@ async function summarize(cases: CaseInput[]) {
       "Never make a claim stronger than the text does: an expected, estimated, or pilot result must be described as such.",
       "But do not weaken it either: what the text says is happening now is not expected or estimated.",
       "Keep qualifiers: \"almost always\" is not \"always\", and \"nearly 40\" is not \"40\".",
+      "Keep the condition that belongs to a number or a claim: \"95% off cached input tokens\" is not \"95% off input tokens\".",
+      "When a company says \"our first\", name the company, as in \"đầu tiên của Google\": \"đầu tiên\" alone claims the first in the world.",
       "Do not present another change, such as a cloud migration, as a result of the AI.",
       "Write in your own words instead of copying or translating sentences.",
       "Prefer plain words, briefly explain a technical term if it is essential, and leave out lists of tools.",
