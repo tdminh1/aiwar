@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, useMemo, useState } from "react";
-import { FeedTopbar } from "@/components/FeedTopbar";
+import { useMemo, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { PaperCard } from "@/components/PaperCard";
 import { useReadChanges } from "@/components/read-state";
@@ -14,10 +13,9 @@ type PapersClientProps = {
   initialReadIds: string[];
   /** Null for a guest, who has no reading progress. */
   email: string | null;
-  topicNav: ReactNode;
 };
 
-export function PapersClient({ papers, failed, initialReadIds, email, topicNav }: PapersClientProps) {
+export function PapersClient({ papers, failed, initialReadIds, email }: PapersClientProps) {
   const { locale, t } = useLocale();
   const readChanges = useReadChanges();
   const initiallyRead = useMemo(() => new Set(initialReadIds), [initialReadIds]);
@@ -36,12 +34,10 @@ export function PapersClient({ papers, failed, initialReadIds, email, topicNav }
   const nextUnread = weeks.find((item) => item.read < item.all.length);
 
   return (
-    <>
-      <FeedTopbar email={email} />
       <div className="papers-shell" lang={locale}>
         <header className="feed-head">
           <div className="feed-head-title">
-            <h1>{t("Paper AI nổi bật mỗi tuần", "Top AI papers of the week")}</h1>
+            <h2>{t("Nổi bật mỗi tuần", "Top papers of the week")}</h2>
             <p>
               {t("Mười paper mỗi tuần, tóm tắt bằng tiếng Việt, theo danh sách của", "Ten papers a week, summarized in plain English, from the list by")}{" "}
               <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
@@ -66,7 +62,6 @@ export function PapersClient({ papers, failed, initialReadIds, email, topicNav }
             </div>
           )}
         </header>
-        {topicNav}
 
         {weeks.length ? (
           <nav className="paper-weeks" aria-label={t("Tuần", "Weeks")}>
@@ -116,6 +111,5 @@ export function PapersClient({ papers, failed, initialReadIds, email, topicNav }
           </div>
         )}
       </div>
-    </>
   );
 }

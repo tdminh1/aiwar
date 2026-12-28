@@ -8,6 +8,7 @@ import { XMLParser } from "fast-xml-parser";
 import type { Locale } from "@/lib/i18n";
 import { withoutLatex } from "@/lib/paper-format";
 import { type DairTopic } from "@/lib/dair-topics";
+import { paperPath } from "@/lib/routing";
 import { compactText } from "@/lib/seo";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import { getTranslations } from "@/lib/translations";
@@ -320,6 +321,26 @@ export async function getTopicCounts(): Promise<Map<string, number>> {
   const { data, error } = await createSupabaseServerClient().from("paper_topic_counts").select("topic, papers");
   if (error) console.error("Could not count papers by topic:", error.message);
   return new Map((data ?? []).map((row) => [row.topic as string, row.papers as number]));
+}
+
+export const FRESH_DAYS = 7;
+
+/** Papers published in the last days, newest first, with just enough to link to them. */
+export async function getFreshPapers(locale: Locale) {
+  if (!hasSupabaseServerEnv()) return [];
+  const { data, error } = await createSupabaseServerClient()
+    .from("papers")
+    .select("id, title, topics")
+    .gte("published_at", new Date(Date.now() - FRESH_DAYS * 86_400_000).toISOString())
+    .neq("topics", "{}")
+    .order("published_at", { ascending: false })
+    .order("id")
+    .limit(400);
+  if (error) console.error("Could not load new papers:", error.message);
+  return (data ?? []).map((row) => {
+    const title = withoutLatex(row.title as string);
+    return { id: row.id as string, title, topics: row.topics as string[], href: paperPath({ id: row.id as string, title: row.title as string }, locale) };
+  });
 }
 
 async function toListItems(data: unknown, locale: Locale): Promise<PaperListItem[]> {

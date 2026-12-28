@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { PapersClient } from "@/components/PapersClient";
-import { PaperTopicNav } from "@/components/PaperTopicNav";
+import { FeedTopbar } from "@/components/FeedTopbar";
+import { PaperBrain } from "@/components/PaperBrain";
 import { TopicPapers } from "@/components/TopicPapers";
 import { getReadArticleIds } from "@/lib/article-reads";
 import { findTopic } from "@/lib/dair-topics";
 import { type Locale, localePath, translator } from "@/lib/i18n";
-import { getPapers, getTopicCounts, getTopicPapers, TOPIC_PAGE_SIZE } from "@/lib/papers";
+import { FRESH_DAYS, getFreshPapers, getPapers, getTopicCounts, getTopicPapers, TOPIC_PAGE_SIZE } from "@/lib/papers";
 import { paperTopicPath } from "@/lib/routing";
 import { absoluteUrl, pageAlternates, SITE_NAME } from "@/lib/seo";
 import { getAuthenticatedUser } from "@/lib/supabase/auth-server";
@@ -62,15 +63,27 @@ export async function papersMetadata(locale: Locale, searchParams: PapersSearchP
 
 /** The /papers page, in either language. */
 export async function PapersView({ locale, searchParams }: { locale: Locale; searchParams: PapersSearchParams }) {
-  const [{ topic, page }, user, counts] = await Promise.all([readParams(searchParams), getAuthenticatedUser(), getTopicCounts()]);
+  const [{ topic, page }, user, counts, fresh] = await Promise.all([
+    readParams(searchParams),
+    getAuthenticatedUser(),
+    getTopicCounts(),
+    getFreshPapers(locale),
+  ]);
   const email = user ? user.email || translator(locale)("Thành viên", "Member") : null;
   const readIdsPromise = user ? getReadArticleIds(user.id, "papers") : [];
-  const topicNav = <PaperTopicNav current={topic?.slug ?? null} counts={counts} locale={locale} />;
+  // At the same place in both views, so the brain stays while the papers below it change.
+  const top = (
+    <>
+      <FeedTopbar email={email} />
+      <PaperBrain current={topic?.slug ?? null} counts={Object.fromEntries(counts)} fresh={fresh} freshDays={FRESH_DAYS} />
+    </>
+  );
 
   if (topic) {
     const [{ papers, total, failed }, readIds] = await Promise.all([getTopicPapers(topic.slug, page, locale), readIdsPromise]);
     return (
       <main className="feed-app">
+        {top}
         <TopicPapers
           topic={topic.slug}
           papers={papers}
@@ -78,8 +91,6 @@ export async function PapersView({ locale, searchParams }: { locale: Locale; sea
           pages={Math.ceil(total / TOPIC_PAGE_SIZE)}
           failed={failed}
           readIds={readIds}
-          email={email}
-          topicNav={topicNav}
         />
       </main>
     );
@@ -89,7 +100,8 @@ export async function PapersView({ locale, searchParams }: { locale: Locale; sea
 
   return (
     <main className="feed-app">
-      <PapersClient papers={papers} failed={failed} initialReadIds={readIds} email={email} topicNav={topicNav} />
+      {top}
+      <PapersClient papers={papers} failed={failed} initialReadIds={readIds} email={email} />
     </main>
   );
 }
