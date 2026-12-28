@@ -177,8 +177,7 @@ async function summarizeWeek(
       "Use Vietnamese number formatting (100.000; 1,5 tỷ USD), but never alter version numbers such as GPT-5.6.",
     ].join(" "),
     user:
-      `Here is this week's crawled article data, grouped by category:\n\n${JSON.stringify(categoryPayload, null, 2)}` +
-      `\n\nCall ${DIGEST_TOOL_NAME} with your recap.`,
+      `Here is this week's crawled article data, grouped by category:\n\n${JSON.stringify(categoryPayload, null, 2)}`,
     properties: {
       overall_summary: {
         type: "string",

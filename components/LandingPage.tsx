@@ -72,7 +72,7 @@ const QUESTIONS: Record<Locale, Array<{ question: string; answer: string }>> = {
     {
       question: "Ai viết các bản tóm tắt?",
       answer:
-        "Claude, mô hình AI của Anthropic, viết tóm tắt từ nội dung bài gốc. AI vẫn có thể sai, nên bài nào cũng có link nguồn để bạn đối chiếu.",
+        "AI viết tóm tắt từ nội dung bài gốc: Claude của Anthropic viết bản tin tuần, còn Gemma, mô hình mở của Google, viết các phần khác. Một số bài cũ cũng do Claude viết. AI vẫn có thể sai, nên bài nào cũng có link nguồn để bạn đối chiếu.",
     },
     {
       question: "Bao lâu có nội dung mới?",

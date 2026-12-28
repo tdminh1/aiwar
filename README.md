@@ -114,11 +114,18 @@ The interface is in Vietnamese (default) or English, chosen with the VI / EN swi
 - Write both texts where they are used: `t("Đăng nhập", "Sign in")`, with `t` from `useLocale()` in client components or `translator(await getLocale())` on the server (see [`lib/i18n.ts`](./lib/i18n.ts)).
 - Build links to public pages with `localePath`, `digestPath`, or `paperPath`, which add `/en`. Their English routes live in `app/en`.
 - `/` redirects readers who chose English to `/en`. `/login` is cached, so it cannot read the cookie; a rewrite in `next.config.ts` serves `app/en/login` instead.
-- Summaries are written in Vietnamese and translated into English with Claude, then saved in `summary_translations`. Articles and papers are translated when a member first opens them in English; weekly digests, two at a time after each `/api/crawl`. Run `supabase/20261227_summary_translations.sql` once before deploying; without it everything else works, but no English summary can be created.
+- Summaries are written in Vietnamese and translated into English, then saved in `summary_translations`. Articles and papers are translated when a member first opens them in English; weekly digests, two at a time after each `/api/crawl`. Run `supabase/20261227_summary_translations.sql` once before deploying; without it everything else works, but no English summary can be created.
+
+## AI models
+
+- **Weekly digest, in both languages:** Claude Sonnet 5 through the Anthropic SDK ([`lib/claude.ts`](./lib/claude.ts)). Needs `ANTHROPIC_API_KEY`.
+- **Everything else** (articles, papers, industry cases, and their English versions): Gemma 4 on Cloudflare Workers AI ([`lib/workers-ai.ts`](./lib/workers-ai.ts)). Needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, from the Workers AI page of the Cloudflare dashboard under "Use REST API".
+
+Workers AI is free up to 10,000 Neurons a day; on the free plan further requests fail until 00:00 UTC. To protect that allocation, articles and papers without a summary are tried at every crawl for two hours, then only between 00:00 and 01:00 UTC. The log shows the tokens of every request.
 
 ## Article summaries
 
-Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it with Claude (same `ANTHROPIC_API_KEY` as the digest), and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
+Opening an article shows a Vietnamese summary. The first signed-in reader triggers `POST /api/articles/:id/summary`, which reads the original post, summarizes it, and stores it in `article_summaries`; later readers get the stored copy. After each `/api/crawl`, up to four of the newest unsummarized articles from the last seven days are also summarized automatically, so most new articles are ready before anyone opens them. Run `supabase/20261227_article_summaries.sql` once before deploying.
 
 ## Read articles
 
@@ -140,7 +147,7 @@ An article counts as read once it has been open for three seconds. The feed mark
 
 `/api/digest/generate` summarizes everything crawled in the most recently completed ISO week (Mon-Sun, UTC) into one `weekly_digests` row, grouped by category. It is grounded strictly in that week's crawled articles — see [`docs/weekly-ai-digest-plan.md`](./docs/weekly-ai-digest-plan.md) for the full feature scope.
 
-Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. All summaries are generated with Claude Sonnet 5 through the Anthropic SDK (see [`lib/claude.ts`](./lib/claude.ts)). The route uses the same bearer-token contract as `/api/crawl`:
+Set `ANTHROPIC_API_KEY` alongside `CRON_SECRET`. The route uses the same bearer-token contract as `/api/crawl`:
 
 Each digest is shown as a newspaper front page on `/digest`. Its headline (in both languages) and lead article are written with the digest and stored in `weekly_digests.cover`; the nameplate takes the colour of the lab in the headline. Run `supabase/20261227_digest_covers.sql` once **before** deploying: without the column, new digests cannot be saved.
 

@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = "claude-sonnet-5";
 
-type ToolRequest = {
+export type ToolRequest = {
   toolName: string;
   toolDescription: string;
   /** JSON Schema of each field; nested objects need `additionalProperties: false`. */
@@ -35,7 +35,7 @@ export async function requestToolOutput(request: ToolRequest) {
         // Forcing a tool call needs thinking off; it also keeps answers within the routes' 60s.
         thinking: { type: "disabled" },
         system: request.system,
-        messages: [{ role: "user", content: request.user }],
+        messages: [{ role: "user", content: `${request.user}\n\nCall ${request.toolName} with your answer.` }],
         tools: [
           {
             name: request.toolName,
@@ -57,6 +57,8 @@ export async function requestToolOutput(request: ToolRequest) {
     if (signal.aborted) throw new Error(`Claude did not answer within ${request.timeoutMs}ms.`);
     throw error;
   }
+
+  console.log(`Claude ${request.toolName}: ${message.usage.input_tokens} tokens in, ${message.usage.output_tokens} out`);
 
   // How the answer ended, for the log: "max_tokens" means it was cut off.
   const ending = `stop_reason ${message.stop_reason}, ${message.usage.output_tokens} of ${request.maxTokens} tokens`;
@@ -98,7 +100,7 @@ export function readTextList(output: Record<string, unknown>, name: string) {
     : [];
   if (!items.length) {
     const received = JSON.stringify(output[name])?.slice(0, 200) ?? "nothing";
-    throw new RetryableModelError(`Claude did not return "${name}" (received ${received}).`);
+    throw new RetryableModelError(`The model did not return "${name}" (received ${received}).`);
   }
   return items;
 }
