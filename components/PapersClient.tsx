@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { FeedTopbar } from "@/components/FeedTopbar";
 import { useLocale } from "@/components/LocaleProvider";
 import { PaperCard } from "@/components/PaperCard";
@@ -14,9 +14,10 @@ type PapersClientProps = {
   initialReadIds: string[];
   /** Null for a guest, who has no reading progress. */
   email: string | null;
+  topicNav: ReactNode;
 };
 
-export function PapersClient({ papers, failed, initialReadIds, email }: PapersClientProps) {
+export function PapersClient({ papers, failed, initialReadIds, email, topicNav }: PapersClientProps) {
   const { locale, t } = useLocale();
   const readChanges = useReadChanges();
   const initiallyRead = useMemo(() => new Set(initialReadIds), [initialReadIds]);
@@ -65,6 +66,7 @@ export function PapersClient({ papers, failed, initialReadIds, email }: PapersCl
             </div>
           )}
         </header>
+        {topicNav}
 
         {weeks.length ? (
           <nav className="paper-weeks" aria-label={t("Tuần", "Weeks")}>

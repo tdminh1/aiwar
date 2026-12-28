@@ -7,6 +7,7 @@ import { XMLParser } from "fast-xml-parser";
 
 import type { Locale } from "@/lib/i18n";
 import { withoutLatex } from "@/lib/paper-format";
+import { type DairTopic } from "@/lib/dair-topics";
 import { compactText } from "@/lib/seo";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
 import { getTranslations } from "@/lib/translations";
@@ -17,24 +18,24 @@ import type { NextPaper, Paper, PaperListItem } from "@/lib/types";
 // authors, and abstracts come from arXiv or the paper's own page.
 const LIST_URL = "https://raw.githubusercontent.com/dair-ai/AI-Papers-of-the-Week/main/years";
 const ARXIV_API_URL = "https://export.arxiv.org/api/query";
-const USER_AGENT = "AIWarBot/0.1 (+https://github.com/tdminh1/aiwar)";
+export const USER_AGENT = "AIWarBot/0.1 (+https://github.com/tdminh1/aiwar)";
 const FETCH_TIMEOUT_MS = 12_000;
 
 export const WEEKS_SHOWN = 8;
 const PAPERS_PER_WEEK = 10;
+export const TOPIC_PAGE_SIZE = 24;
+/** arXiv asks for at most one request every three seconds. */
+const ARXIV_INTERVAL_MS = 3_000;
+const ARXIV_BATCH = 100;
 const LIST_ABSTRACT_CHARS = 320;
 
 const PAPER_COLUMNS =
-  "id, url, arxiv_id, title, authors, abstract, pdf_url, week_start, week_end, rank, published_at";
+  "id, url, arxiv_id, title, authors, abstract, pdf_url, week_start, week_end, rank, published_at, topics";
 
-type ListedPaper = {
-  name: string;
-  url: string;
-  arxivId: string | null;
-  weekStart: string;
-  weekEnd: string;
-  rank: number;
-};
+type FoundPaper = { name: string; url: string; arxivId: string | null };
+type ListedPaper = FoundPaper & { weekStart: string; weekEnd: string; rank: number };
+/** A paper to save: from a weekly list, a topic, or both. */
+export type NewPaper = FoundPaper & Partial<ListedPaper> & { topics?: string[] };
 
 type PaperDetails = Pick<Paper, "title" | "authors" | "abstract" | "published_at">;
 
@@ -152,18 +153,25 @@ export function parseArxivFeed(body: string) {
 }
 
 async function fetchArxivDetails(ids: string[]) {
-  if (!ids.length) return new Map<string, PaperDetails>();
-  const response = await fetch(`${ARXIV_API_URL}?id_list=${ids.join(",")}&max_results=${ids.length}`, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { "user-agent": USER_AGENT },
-  });
-  if (!response.ok) throw new Error(`arXiv returned ${response.status}`);
-  return parseArxivFeed(await response.text());
+  const details = new Map<string, PaperDetails>();
+  for (let from = 0; from < ids.length; from += ARXIV_BATCH) {
+    if (from) await new Promise((resolve) => setTimeout(resolve, ARXIV_INTERVAL_MS));
+    const batch = ids.slice(from, from + ARXIV_BATCH);
+    const response = await fetch(`${ARXIV_API_URL}?id_list=${batch.join(",")}&max_results=${batch.length}`, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { "user-agent": USER_AGENT },
+    });
+    if (!response.ok) throw new Error(`arXiv returned ${response.status}`);
+    parseArxivFeed(await response.text()).forEach((value, id) => details.set(id, value));
+  }
+  return details;
 }
 
 /** Details for a paper published outside arXiv, from its page's own metadata. */
-async function fetchPageDetails(paper: ListedPaper): Promise<PaperDetails> {
+async function fetchPageDetails(paper: FoundPaper): Promise<PaperDetails> {
   const fallback: PaperDetails = { title: paper.name, authors: [], abstract: null, published_at: null };
+  // These describe the repository or the file instead of the paper.
+  if (/^(github\.com|huggingface\.co)$/.test(new URL(paper.url).hostname)) return fallback;
   try {
     const response = await fetch(paper.url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -187,16 +195,9 @@ async function fetchPageDetails(paper: ListedPaper): Promise<PaperDetails> {
   }
 }
 
-/** Saves papers from the latest weekly lists that are not stored yet. */
-export async function importPapers() {
-  const supabase = createSupabaseServerClient();
-  const listed = await latestListedPapers();
-
-  const stored = await supabase.from("papers").select("url").in("url", listed.map((paper) => paper.url));
-  if (stored.error) throw stored.error;
-  const known = new Set((stored.data ?? []).map((row) => row.url as string));
-  const missing = listed.filter((paper) => !known.has(paper.url));
-  if (!missing.length) return { listed: listed.length, added: 0 };
+/** Looks up and saves papers that are not stored yet. Returns how many could be added. */
+export async function addPapers(missing: NewPaper[]) {
+  if (!missing.length) return 0;
 
   const [arxiv, pages] = await Promise.all([
     fetchArxivDetails(missing.flatMap((paper) => paper.arxivId ?? [])),
@@ -216,17 +217,40 @@ export async function importPapers() {
       url: paper.url,
       arxiv_id: paper.arxivId,
       pdf_url: paper.arxivId ? `https://arxiv.org/pdf/${paper.arxivId}` : null,
-      week_start: paper.weekStart,
-      week_end: paper.weekEnd,
-      rank: paper.rank,
+      week_start: paper.weekStart ?? null,
+      week_end: paper.weekEnd ?? null,
+      rank: paper.rank ?? null,
+      topics: paper.topics ?? [],
     };
   });
 
   if (rows.length) {
-    const { error } = await supabase.from("papers").upsert(rows, { onConflict: "url", ignoreDuplicates: true });
+    const { error } = await createSupabaseServerClient().from("papers").upsert(rows, { onConflict: "url", ignoreDuplicates: true });
     if (error) throw error;
   }
-  return { listed: listed.length, added: rows.length };
+  return rows.length;
+}
+
+/** Saves papers from the latest weekly lists that are not stored yet. */
+export async function importPapers() {
+  const supabase = createSupabaseServerClient();
+  const listed = await latestListedPapers();
+
+  const stored = await supabase.from("papers").select("url, week_start").in("url", listed.map((paper) => paper.url));
+  if (stored.error) throw stored.error;
+  const weekOf = new Map((stored.data ?? []).map((row) => [row.url as string, row.week_start as string | null]));
+
+  // A paper found through its topic can be picked for a weekly list later. It
+  // counts as new from then on, so it gets its summary along with that week.
+  for (const paper of listed.filter(({ url }) => weekOf.get(url) === null)) {
+    const { error } = await supabase
+      .from("papers")
+      .update({ week_start: paper.weekStart, week_end: paper.weekEnd, rank: paper.rank, created_at: new Date().toISOString() })
+      .eq("url", paper.url);
+    if (error) throw error;
+  }
+
+  return { listed: listed.length, added: await addPapers(listed.filter((paper) => !weekOf.has(paper.url))) };
 }
 
 const readable = (paper: Paper): Paper => ({
@@ -234,6 +258,8 @@ const readable = (paper: Paper): Paper => ({
   title: withoutLatex(paper.title),
   abstract: paper.abstract && withoutLatex(paper.abstract),
 });
+
+const LIST_COLUMNS = `${PAPER_COLUMNS}, paper_summaries(headline, problem, generated_at)`;
 
 type SummaryTeaser = { headline: string; problem: string; generated_at: string };
 
@@ -249,7 +275,8 @@ export async function getPapers(locale: Locale): Promise<{ papers: PaperListItem
 
   const { data, error } = await createSupabaseServerClient()
     .from("papers")
-    .select(`${PAPER_COLUMNS}, paper_summaries(headline, problem, generated_at)`)
+    .select(LIST_COLUMNS)
+    .not("week_start", "is", null)
     .order("week_start", { ascending: false })
     .order("rank", { ascending: true })
     .limit(WEEKS_SHOWN * PAPERS_PER_WEEK);
@@ -259,12 +286,49 @@ export async function getPapers(locale: Locale): Promise<{ papers: PaperListItem
     return { papers: [], failed: true };
   }
 
-  const rows = (data ?? []) as unknown as Array<Paper & { paper_summaries: SummaryTeaser | null }>;
+  return { papers: await toListItems(data, locale), failed: false };
+}
+
+/** Papers of one topic, newest first, a page at a time. */
+export async function getTopicPapers(
+  topic: DairTopic,
+  page: number,
+  locale: Locale,
+): Promise<{ papers: PaperListItem[]; total: number; failed: boolean }> {
+  if (!hasSupabaseServerEnv()) return { papers: [], total: 0, failed: true };
+
+  const from = (page - 1) * TOPIC_PAGE_SIZE;
+  const { data, count, error } = await createSupabaseServerClient()
+    .from("papers")
+    .select(LIST_COLUMNS, { count: "exact" })
+    .contains("topics", [topic])
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("id")
+    .range(from, from + TOPIC_PAGE_SIZE - 1);
+
+  // PGRST103: a page after the last one.
+  if (error && error.code !== "PGRST103") {
+    console.error(`Could not load papers about ${topic}:`, error.message);
+    return { papers: [], total: 0, failed: true };
+  }
+  return { papers: await toListItems(data, locale), total: count ?? 0, failed: false };
+}
+
+/** How many papers each topic has. Empty when it cannot be read: the topics still work without it. */
+export async function getTopicCounts(): Promise<Map<string, number>> {
+  if (!hasSupabaseServerEnv()) return new Map();
+  const { data, error } = await createSupabaseServerClient().from("paper_topic_counts").select("topic, papers");
+  if (error) console.error("Could not count papers by topic:", error.message);
+  return new Map((data ?? []).map((row) => [row.topic as string, row.papers as number]));
+}
+
+async function toListItems(data: unknown, locale: Locale): Promise<PaperListItem[]> {
+  const rows = (data ?? []) as Array<Paper & { paper_summaries: SummaryTeaser | null }>;
   const teasers = await teasersIn(
     locale,
     new Map(rows.flatMap((row) => (row.paper_summaries ? [[row.id, row.paper_summaries]] : []))),
   );
-  const papers = rows.map(({ paper_summaries: _saved, ...paper }) => {
+  return rows.map(({ paper_summaries: _saved, ...paper }) => {
     const summary = teasers.get(paper.id);
     return {
       ...readable(paper),
@@ -273,7 +337,6 @@ export async function getPapers(locale: Locale): Promise<{ papers: PaperListItem
       problem: summary?.problem ?? null,
     };
   });
-  return { papers, failed: false };
 }
 
 // Cached per request: the page and its metadata both need it.
@@ -295,7 +358,7 @@ export async function getSummarizedPapers() {
   const { data, error } = await createSupabaseServerClient()
     .from("papers")
     .select("id, title, paper_summaries!inner(generated_at)")
-    .order("week_start", { ascending: false })
+    .order("week_start", { ascending: false, nullsFirst: false })
     .order("rank")
     .limit(1000);
   if (error) throw error;
@@ -313,7 +376,7 @@ export async function getSummarizedPapers() {
 /** The paper after this one in the same week's list. */
 export async function getNextPaper(id: string, locale: Locale): Promise<NextPaper | null> {
   const paper = await getPaper(id);
-  if (!paper) return null;
+  if (!paper?.week_start || paper.rank === null) return null;
 
   const { data, error } = await createSupabaseServerClient()
     .from("papers")

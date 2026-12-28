@@ -385,6 +385,7 @@ export async function summarizeNewPapers() {
   const newest = await supabase
     .from("papers")
     .select("week_start")
+    .not("week_start", "is", null)
     .order("week_start", { ascending: false })
     .limit(1)
     .maybeSingle();

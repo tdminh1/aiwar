@@ -2493,6 +2493,51 @@ button { font-family: inherit; cursor: pointer; }
   text-underline-offset: 2px;
 }
 
+/* One line of topics that scrolls sideways when it does not fit. */
+.paper-topics {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.paper-topics::-webkit-scrollbar { display: none; }
+.paper-topics a {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 140ms, border-color 140ms, color 140ms;
+}
+.paper-topics a:hover { background: var(--paper-2); color: var(--ink); }
+.paper-topics a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.paper-topics a:focus-visible { outline: 2px solid var(--ember); outline-offset: -2px; }
+.paper-topics small {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.paper-topics a[aria-current] small { color: inherit; opacity: 0.75; }
+.story-header .paper-topics { flex-wrap: wrap; margin: 16px 0 0; }
+.paper-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 36px;
+  color: var(--mute);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Weeks, with how far the reader got in each. */
 .paper-weeks {
   display: flex;

@@ -162,11 +162,13 @@ export type Paper = {
   authors: string[];
   abstract: string | null;
   pdf_url: string | null;
-  /** First and last day of the weekly list the paper was featured in. */
-  week_start: string;
-  week_end: string;
-  rank: number;
+  /** First and last day of the weekly list the paper was featured in, and its place there. Null for a paper in no list. */
+  week_start: string | null;
+  week_end: string | null;
+  rank: number | null;
   published_at: string | null;
+  /** Slugs from lib/dair-topics.ts, the main topic first. Empty until the paper has been sorted. */
+  topics: string[];
 };
 
 export type PaperListItem = Paper & {

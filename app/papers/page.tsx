@@ -1,9 +1,11 @@
-import { PapersView, papersMetadata } from "@/components/PapersView";
+import { type PapersSearchParams, PapersView, papersMetadata } from "@/components/PapersView";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = papersMetadata("vi");
+type PapersPageProps = { searchParams: PapersSearchParams };
 
-export default function PapersPage() {
-  return <PapersView locale="vi" />;
+export const generateMetadata = ({ searchParams }: PapersPageProps) => papersMetadata("vi", searchParams);
+
+export default function PapersPage({ searchParams }: PapersPageProps) {
+  return <PapersView locale="vi" searchParams={searchParams} />;
 }

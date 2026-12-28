@@ -21,7 +21,7 @@ export function LanguageSwitch() {
     saveLocale(next);
     const address = samePageIn(pathname, next);
     startTransition(() => {
-      if (address && next !== locale) router.replace(address, { scroll: false });
+      if (address && next !== locale) router.replace(address + window.location.search, { scroll: false });
       // Renders the page again in place, keeping filters, scroll position, and an open article.
       // It also drops links preloaded in the other language, such as /login.
       router.refresh();

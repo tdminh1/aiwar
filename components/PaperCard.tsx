@@ -1,7 +1,8 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { PaperArt } from "@/components/PaperArt";
-import { type Locale, translator } from "@/lib/i18n";
+import { topicName } from "@/lib/dair-topics";
+import { formatDate, type Locale, translator } from "@/lib/i18n";
 import { PAPER_TOPIC_NAMES, paperTopic } from "@/lib/paper-topic";
 import { paperPath } from "@/lib/routing";
 import type { PaperListItem } from "@/lib/types";
@@ -33,8 +34,12 @@ export function PaperCard({ paper, read = false, lead = false, heading: Heading 
           </>
         )}
         <div className="article-meta">
-          <span>#{paper.rank}</span>
-          <span>{PAPER_TOPIC_NAMES[paperTopic(paper)][locale]}</span>
+          {paper.rank !== null ? (
+            <span>#{paper.rank}</span>
+          ) : paper.published_at ? (
+            <time dateTime={paper.published_at}>{formatDate(paper.published_at, locale, { timeZone: "UTC" })}</time>
+          ) : null}
+          <span>{paper.topics.length ? topicName(paper.topics[0], locale) : PAPER_TOPIC_NAMES[paperTopic(paper)][locale]}</span>
           {read ? (
             <span className="read-mark">
               <Check size={12} strokeWidth={2.5} />

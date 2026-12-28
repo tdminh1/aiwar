@@ -5,9 +5,10 @@ import { PaperArt } from "@/components/PaperArt";
 import { PaperSummary } from "@/components/PaperSummary";
 import { ReadToggle } from "@/components/ReadToggle";
 import { ReaderCloseButton } from "@/components/ReaderSheet";
+import { DAIR_TOPICS } from "@/lib/dair-topics";
 import { formatDate, type Locale, localePath, translator } from "@/lib/i18n";
-import { DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
-import { paperPath } from "@/lib/routing";
+import { DAIR_ACADEMY_URL, DAIR_LIST_URL, formatWeek } from "@/lib/paper-format";
+import { paperPath, paperTopicPath } from "@/lib/routing";
 import type { NextPaper, Paper, PaperSummary as PaperSummaryData } from "@/lib/types";
 
 type PaperReaderProps = {
@@ -22,6 +23,9 @@ type PaperReaderProps = {
 export function PaperReader({ paper, savedSummary, isRead, next, locale }: PaperReaderProps) {
   const t = translator(locale);
   const host = new URL(paper.url).hostname.replace(/^www\./, "");
+
+  const week = formatWeek(paper, locale);
+  const topics = DAIR_TOPICS.filter(({ slug }) => paper.topics.includes(slug));
 
   const loginPath = `/login?next=${encodeURIComponent(paperPath(paper, locale))}`;
 
@@ -49,12 +53,14 @@ export function PaperReader({ paper, savedSummary, isRead, next, locale }: Paper
         <PaperArt paper={paper} />
         <header className="story-header">
           <div className="article-meta detail-meta">
-            <span>
-              #{paper.rank} {t("tuần", "week of")} {formatWeek(paper, locale)}
-            </span>
+            {week ? (
+              <span>
+                #{paper.rank} {t("tuần", "week of")} {week}
+              </span>
+            ) : null}
             {paper.published_at ? (
               <>
-                <span className="dot-sep">·</span>
+                {week ? <span className="dot-sep">·</span> : null}
                 <time dateTime={paper.published_at}>{t("Đăng ngày", "Published")} {formatDate(paper.published_at, locale, { timeZone: "UTC" })}</time>
               </>
             ) : null}
@@ -64,6 +70,15 @@ export function PaperReader({ paper, savedSummary, isRead, next, locale }: Paper
           </div>
           <h1 lang="en">{paper.title}</h1>
           {paper.authors.length ? <p className="paper-authors">{paper.authors.join(", ")}</p> : null}
+          {topics.length ? (
+            <nav className="paper-topics" aria-label={t("Chủ đề của paper", "Topics of this paper")}>
+              {topics.map((topic) => (
+                <Link key={topic.slug} href={paperTopicPath(topic.slug, locale)}>
+                  {topic[locale]}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
         </header>
 
         {/* Writing a new guide costs money, so only members can start one. */}
@@ -95,8 +110,8 @@ export function PaperReader({ paper, savedSummary, isRead, next, locale }: Paper
 
         <p className="paper-credit">
           {t("Paper do DAIR.AI chọn trong", "Picked by DAIR.AI in")}{" "}
-          <a href={DAIR_LIST_URL} target="_blank" rel="noopener noreferrer">
-            AI Papers of the Week
+          <a href={week ? DAIR_LIST_URL : DAIR_ACADEMY_URL} target="_blank" rel="noopener noreferrer">
+            {week ? "AI Papers of the Week" : "DAIR.AI Academy"}
           </a>
           .
         </p>

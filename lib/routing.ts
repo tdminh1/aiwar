@@ -1,4 +1,5 @@
 import { type Locale, localePath } from "@/lib/i18n";
+import type { DairTopic } from "@/lib/dair-topics";
 import type { Article, Paper, Topic, WeeklyDigest } from "@/lib/types";
 import { absoluteUrl, slugify } from "@/lib/seo";
 
@@ -22,6 +23,10 @@ export function paperPath(paper: Pick<Paper, "id" | "title">, locale: Locale) {
 
 export function paperUrl(paper: Pick<Paper, "id" | "title">, locale: Locale) {
   return absoluteUrl(paperPath(paper, locale));
+}
+
+export function paperTopicPath(topic: DairTopic, locale: Locale, page = 1) {
+  return `${localePath("/papers", locale)}?topic=${topic}${page > 1 ? `&page=${page}` : ""}`;
 }
 
 export function paperIdFromSlug(slug: string) {

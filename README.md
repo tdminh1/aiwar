@@ -137,6 +137,8 @@ An article counts as read once it has been open for three seconds. The feed mark
 
 `/api/crawl` calls `/api/crawl-papers` after every crawl. It adds new papers and summarizes up to three papers of the newest week per run; older ones are summarized when first opened. Run `supabase/20261227_papers.sql` once before deploying.
 
+Papers are also sorted into the ten topics of [DAIR.AI Academy](https://academy.dair.ai/papers) (`/papers?topic=agents`). Four times a day `/api/crawl-papers` reads the newest papers of every topic ([`lib/dair-academy.ts`](./lib/dair-academy.ts)): only which papers are listed and their topics are used, never the site's texts. A paper can have several topics, and most are in no weekly list; those have no `week_start` or `rank` and are summarized when first opened. Run `supabase/20261228_paper_topics.sql` once **before** deploying: without it, papers cannot be shown.
+
 ## AI by industry
 
 `/industries` lists industries; each industry's page shows how companies in it use AI: the problem, the solution, and the result, with a link to the original. Cases come from [Enterprise AI Case Studies](https://case-studies.ai/) and [Google Cloud's list](https://cloud.google.com/transform/101-real-world-generative-ai-use-cases-from-industry-leaders), used with permission. Industries and kinds of use are defined in [`lib/industries.ts`](./lib/industries.ts). On `/industries` every industry is a building and every case a window ([`IndustryBuilding.tsx`](./components/IndustryBuilding.tsx)); choosing a use turns on the lights of its cases. A new industry needs a drawing there, or it gets a plain office.

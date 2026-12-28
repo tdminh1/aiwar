@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { importTopicPapers } from "@/lib/dair-academy";
 import { summarizeNewPapers } from "@/lib/paper-summary";
 import { importPapers } from "@/lib/papers";
 
@@ -14,6 +15,12 @@ export async function GET(request: Request) {
 
   try {
     const result = await importPapers();
+    // The weekly list matters most, so trouble with the topics must not stop it.
+    const topics = await importTopicPapers().catch((error) => {
+      console.error("Paper topic import failed:", error);
+      return null;
+    });
+    if (topics) console.log("Paper topics:", topics);
     after(async () => {
       try {
         console.log("Automatic paper summaries:", await summarizeNewPapers());
@@ -21,7 +28,7 @@ export async function GET(request: Request) {
         console.error("Automatic paper summaries failed:", error);
       }
     });
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, ...result, topics });
   } catch (error) {
     console.error("Paper import failed:", error);
     const message = error instanceof Error ? error.message : "Paper import failed";
