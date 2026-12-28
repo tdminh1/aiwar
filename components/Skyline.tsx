@@ -20,6 +20,17 @@ type SkylineProps = {
 
 const USES_NAMED = 3;
 
+/**
+ * For the onNavigate of a link that ends in a #hash: loads its page in full.
+ * When a new version of the site has been deployed since the page was opened, Next.js 16.5
+ * reloads instead of navigating, and drops the hash (see fetchServerResponse in Next.js).
+ */
+function loadInFull(event: { preventDefault: () => void }, href: string) {
+  if (!href.includes("#")) return;
+  event.preventDefault();
+  window.location.assign(href);
+}
+
 /** Every industry as a building and every case as a window; choosing a use lights up its cases. */
 export function Skyline({ industries, stories }: SkylineProps) {
   const { locale, t } = useLocale();
@@ -60,10 +71,12 @@ export function Skyline({ industries, stories }: SkylineProps) {
               const industry = findIndustry(slug)!;
               const lit = litIn(purposes);
               const top = countPurposes(purposes.map((id) => ({ purpose: id }))).sort((a, b) => b.count - a.count).slice(0, USES_NAMED);
+              const href = `${industryPath(slug, locale)}${purpose && lit ? `#${purpose}` : ""}`;
               return (
                 <li key={slug} className={lit ? undefined : "is-dark"}>
                   <Link
-                    href={`${industryPath(slug, locale)}${purpose && lit ? `#${purpose}` : ""}`}
+                    href={href}
+                    onNavigate={(event) => loadInFull(event, href)}
                     aria-label={`${industry.name[locale]}: ${lit} ${t("ví dụ", "examples")}${purpose ? `, ${use(purpose)}` : ""}`}
                   >
                     <IndustryBuilding slug={slug} purposes={purposes} lit={purpose} tallest={tallest} />
@@ -101,16 +114,19 @@ export function Skyline({ industries, stories }: SkylineProps) {
           </p>
         </header>
         <ul key={purpose}>
-          {(stories[purpose ?? "all"] ?? []).map((story) => (
-            <li key={story.id}>
-              <Link href={`${industryPath(story.slug, locale)}#case-${story.id}`}>
-                <small>{findIndustry(story.slug)!.name[locale]}</small>
-                <h3>{story.title}</h3>
-                <p><b>{RESULT_NAMES[story.resultBasis][locale]}:</b> {story.result}</p>
-                <span>{t("Xem cách làm", "See how")} <ArrowRight size={15} /></span>
-              </Link>
-            </li>
-          ))}
+          {(stories[purpose ?? "all"] ?? []).map((story) => {
+            const href = `${industryPath(story.slug, locale)}#case-${story.id}`;
+            return (
+              <li key={story.id}>
+                <Link href={href} onNavigate={(event) => loadInFull(event, href)}>
+                  <small>{findIndustry(story.slug)!.name[locale]}</small>
+                  <h3>{story.title}</h3>
+                  <p><b>{RESULT_NAMES[story.resultBasis][locale]}:</b> {story.result}</p>
+                  <span>{t("Xem cách làm", "See how")} <ArrowRight size={15} /></span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </>

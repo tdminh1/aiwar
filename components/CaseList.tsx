@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { IndustryBuilding } from "@/components/IndustryBuilding";
 import { useLocale } from "@/components/LocaleProvider";
 import type { Locale } from "@/lib/i18n";
@@ -99,9 +100,15 @@ export function CaseList({ slug, cases, children }: CaseListProps) {
   const shown = purpose ? cases.filter((item) => item.purpose === purpose) : cases;
 
   useEffect(() => {
-    // /industries links here with the use its reader chose, such as #customers.
+    // /industries links here with the use its reader chose, such as #customers, or with one case, such as #case-123.
     const readHash = () => {
       const id = window.location.hash.slice(1);
+      if (!document.getElementById(id) && cases.some((item) => `case-${item.id}` === id)) {
+        // The filter hides the case, so the browser had nothing to scroll to.
+        flushSync(() => setPurpose(null));
+        document.getElementById(id)?.scrollIntoView();
+        return;
+      }
       if (isPurpose(id) && cases.some((item) => item.purpose === id)) setPurpose(id);
     };
     const frame = requestAnimationFrame(readHash);

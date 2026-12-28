@@ -1,8 +1,17 @@
+import { revalidatePath } from "next/cache";
 import { after, NextResponse } from "next/server";
 import { importIndustryCases, summarizeIndustryCases } from "@/lib/industry-cases";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** Refreshes the overview and every industry together: its links must lead to cases the industry's page already shows. */
+function refreshIndustryPages() {
+  for (const root of ["/industries", "/en/industries"]) {
+    revalidatePath(root);
+    revalidatePath(`${root}/[slug]`, "page");
+  }
+}
 
 // Called by /api/crawl after every crawl; can also be called on its own.
 export async function GET(request: Request) {
@@ -18,7 +27,9 @@ export async function GET(request: Request) {
 
     after(async () => {
       try {
-        console.log("Case study summaries:", await summarizeIndustryCases());
+        const summary = await summarizeIndustryCases();
+        console.log("Case study summaries:", summary);
+        if (summary.created) refreshIndustryPages();
       } catch (error) {
         console.error("Case study summaries failed:", error);
       }
