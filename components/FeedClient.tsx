@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ArticleArt } from "@/components/ArticleArt";
 import { DigestPanel } from "@/components/DigestPanel";
 import { FeedTopbar } from "@/components/FeedTopbar";
 import { FeedTrail, ROW_IMAGE_SIZES } from "@/components/FeedTrail";
+import { LaunchSite } from "@/components/LaunchSite";
 import { useLocale } from "@/components/LocaleProvider";
 import { useReadChanges } from "@/components/read-state";
 import { SafeImage } from "@/components/SafeImage";
@@ -37,7 +39,6 @@ type Filters = {
 type ActiveFilterPill = {
   k: string;
   label: string;
-  v?: string;
 };
 
 type WeekGroup = {
@@ -56,6 +57,7 @@ type StoredFeedState = {
 
 const FEED_STATE_KEY = "aiwar.feed-state.v1";
 const CARD_IMAGE_SIZES = "(max-width: 760px) 100vw, 360px";
+const LEAD_IMAGE_SIZES = "(max-width: 760px) 100vw, 400px";
 
 function redirectExpiredSession(response: Response) {
   if (response.status !== 401) return false;
@@ -138,6 +140,14 @@ function SourceBadge({ sourceId, sources, size = 16 }: { sourceId: string; sourc
   );
 }
 
+function ArticlePicture({ article, sources, sizes, loading = "lazy" }: { article: Article; sources: Source[]; sizes: string; loading?: "eager" | "lazy" }) {
+  return article.thumbnail_url ? (
+    <SafeImage src={article.thumbnail_url} sizes={sizes} loading={loading} />
+  ) : (
+    <ArticleArt article={article} source={sources.find((item) => item.id === article.source_id)} />
+  );
+}
+
 function ArticleMeta({
   article,
   sources,
@@ -181,6 +191,34 @@ function ArticleMeta({
   );
 }
 
+/** The first article of the list, larger than the others. */
+function LeadArticle({
+  article,
+  sources,
+  categories,
+  now,
+  read,
+}: {
+  article: Article;
+  sources: Source[];
+  categories: CategoryOption[];
+  now: Date;
+  read: boolean;
+}) {
+  return (
+    <Link className={`lead-article ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
+      <div className="featured-thumb">
+        <ArticlePicture article={article} sources={sources} sizes={LEAD_IMAGE_SIZES} loading="eager" />
+      </div>
+      <div className="lead-body">
+        <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
+        <h2 className="featured-title" lang="en">{article.title}</h2>
+        {article.excerpt ? <p className="featured-excerpt" lang="en">{article.excerpt}</p> : null}
+      </div>
+    </Link>
+  );
+}
+
 function FeaturedArticleItem({
   article,
   sources,
@@ -195,17 +233,15 @@ function FeaturedArticleItem({
   read: boolean;
 }) {
   return (
-    <Link className={`featured-item ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
+    <Link className={`featured-item ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="featured-item-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h2 className="featured-title" lang="en">{article.title}</h2>
         {article.excerpt ? <p className="featured-excerpt" lang="en">{article.excerpt}</p> : null}
       </div>
-      {article.thumbnail_url ? (
-        <div className="featured-thumb">
-          <SafeImage src={article.thumbnail_url} sizes={ROW_IMAGE_SIZES} loading="lazy" />
-        </div>
-      ) : null}
+      <div className="featured-thumb">
+        <ArticlePicture article={article} sources={sources} sizes={ROW_IMAGE_SIZES} />
+      </div>
     </Link>
   );
 }
@@ -265,12 +301,10 @@ function ArticleCard({
   read: boolean;
 }) {
   return (
-    <Link className={`article-card ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
-      {article.thumbnail_url ? (
-        <div className="article-card-img">
-          <SafeImage src={article.thumbnail_url} sizes={CARD_IMAGE_SIZES} loading="lazy" />
-        </div>
-      ) : null}
+    <Link className={`article-card ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
+      <div className="article-card-img">
+        <ArticlePicture article={article} sources={sources} sizes={CARD_IMAGE_SIZES} />
+      </div>
       <div className="article-card-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h3 className="article-card-title" lang="en">{article.title}</h3>
@@ -297,7 +331,7 @@ function ArticleRow({
   const source = sources.find((item) => item.id === article.source_id);
 
   return (
-    <Link className={`article-row ${article.thumbnail_url ? "" : "no-thumb"} ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
+    <Link className={`article-row ${read ? "is-read" : ""}`} href={articlePath(article)} data-feed-article={article.id}>
       <div className="article-body">
         <ArticleMeta article={article} sources={sources} categories={categories} now={now} read={read} />
         <h3 className="article-title" lang="en">{article.title}</h3>
@@ -309,11 +343,9 @@ function ArticleRow({
           </span>
         </div>
       </div>
-      {article.thumbnail_url ? (
-        <div className="article-thumb">
-          <SafeImage src={article.thumbnail_url} sizes={ROW_IMAGE_SIZES} loading="lazy" />
-        </div>
-      ) : null}
+      <div className="article-thumb">
+        <ArticlePicture article={article} sources={sources} sizes={ROW_IMAGE_SIZES} />
+      </div>
     </Link>
   );
 }
@@ -321,13 +353,11 @@ function ArticleRow({
 function LeftFilters({
   filters,
   setFilters,
-  sources,
   categories,
   articles,
 }: {
   filters: Filters;
   setFilters: (filters: Filters) => void;
-  sources: Source[];
   categories: CategoryOption[];
   articles: Article[];
 }) {
@@ -341,14 +371,6 @@ function LeftFilters({
     });
     return out;
   }, [articles, categories]);
-
-  const toggleSource = (id: string) => {
-    const has = filters.sources.includes(id);
-    setFilters({
-      ...filters,
-      sources: has ? filters.sources.filter((item) => item !== id) : [...filters.sources, id],
-    });
-  };
 
   return (
     <>
@@ -377,25 +399,6 @@ function LeftFilters({
               <span className="count">{counts[category.id] || 0}</span>
             </button>
           ))}
-        </div>
-      </div>
-
-      <div className="side-section">
-        <div className="eyebrow">{t("Nguồn", "Sources")}</div>
-        <div>
-          {sources.map((source) => {
-            const checked = filters.sources.includes(source.id);
-            return (
-              <label key={source.id} className={`source-toggle ${checked ? "checked" : ""}`}>
-                <input type="checkbox" checked={checked} onChange={() => toggleSource(source.id)} />
-                <SourceBadge sourceId={source.id} sources={sources} />
-                <span className="label">{source.name}</span>
-                <span className="check">
-                  <Check size={10} strokeWidth={3} />
-                </span>
-              </label>
-            );
-          })}
         </div>
       </div>
 
@@ -605,7 +608,7 @@ export function FeedClient({
 
           setFilters({
             category,
-            sources,
+            sources: sources.length ? sources : sourceIds,
             search: typeof storedFilters.search === "string" ? storedFilters.search.slice(0, 160) : "",
             datePreset,
             sort,
@@ -662,9 +665,11 @@ export function FeedClient({
     return list;
   }, [filters, articles, initialNow, readWhenFiltered, isRead]);
 
-  const featuredArticles = filtered.filter((article) => isWithinLastHours(article.published_at, initialNow, 24));
+  const shownIds = useMemo(() => new Set(filtered.map((article) => article.id)), [filtered]);
+  const leadArticle = view === "list" ? filtered.at(0) : undefined;
+  const featuredArticles = filtered.filter((article) => article !== leadArticle && isWithinLastHours(article.published_at, initialNow, 24));
   const featuredIds = new Set(featuredArticles.map((article) => article.id));
-  const rest = filtered.filter((article) => !featuredIds.has(article.id));
+  const rest = filtered.filter((article) => article !== leadArticle && !featuredIds.has(article.id));
   const nextBatch = Math.min(LOAD_MORE_LIMIT, articlesTotal - articles.length);
   const hasMoreArticles = articles.length < articlesTotal;
   const displayedArticles = view === "grid" ? filtered : rest;
@@ -683,9 +688,10 @@ export function FeedClient({
   const activeFilterPills: ActiveFilterPill[] = [];
   const selectedCategory = initialData.categories.find((category) => category.id === filters.category);
   if (filters.category !== "all" && selectedCategory) activeFilterPills.push({ k: "category", label: categoryName(selectedCategory.id, locale) });
-  initialData.sources.forEach((source) => {
-    if (!filters.sources.includes(source.id)) activeFilterPills.push({ k: "source", v: source.id, label: t(`Ẩn ${source.name}`, `Hide ${source.name}`) });
-  });
+  if (filters.sources.length < initialData.sources.length) {
+    const names = initialData.sources.filter((source) => filters.sources.includes(source.id)).map((source) => source.name);
+    activeFilterPills.push({ k: "source", label: t(`Chỉ ${names.join(", ")}`, `Only ${names.join(", ")}`) });
+  }
   if (filters.search) activeFilterPills.push({ k: "search", label: `"${filters.search}"` });
   if (filters.datePreset !== "all") {
     const map = {
@@ -699,8 +705,16 @@ export function FeedClient({
   // The heading already names the selected category, so it gets no tag.
   const tagPills = activeFilterPills.filter((pill) => pill.k !== "category");
 
-  const clearFilter = (kind: string, sourceId?: string) => {
-    if (kind === "source" && sourceId) setFilters({ ...filters, sources: [...filters.sources, sourceId] });
+  /** The first choice shows that source alone; more can be added, and removing the last shows all again. */
+  const chooseSource = (id: string) => {
+    const all = initialData.sources.map((source) => source.id);
+    const chosen = filters.sources.length === all.length ? [] : filters.sources;
+    const next = chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id];
+    setFilters({ ...filters, sources: next.length ? next : all });
+  };
+
+  const clearFilter = (kind: string) => {
+    if (kind === "source") setFilters({ ...filters, sources: initialData.sources.map((source) => source.id) });
     if (kind === "search") setFilters({ ...filters, search: "" });
     if (kind === "date") setFilters({ ...filters, datePreset: "all" });
   };
@@ -771,12 +785,23 @@ export function FeedClient({
       />
     </FeedTopbar>
     <div className="shell feed-private-shell">
+      {initialData.sources.length ? (
+        <LaunchSite
+          articles={articles}
+          sources={initialData.sources}
+          shownIds={shownIds}
+          initialReadIds={initialReadIds}
+          isRead={isRead}
+          chosenSources={filters.sources}
+          onChooseSource={chooseSource}
+          now={initialNow}
+        />
+      ) : null}
       <div className="feed-shell">
         <aside className="left-side">
           <LeftFilters
             filters={filters}
             setFilters={setFilters}
-            sources={initialData.sources}
             categories={initialData.categories}
             articles={articles}
           />
@@ -850,7 +875,7 @@ export function FeedClient({
             {tagPills.map((pill, index) => (
               <span key={index} className="fp">
                 {pill.label}
-                <button onClick={() => clearFilter(pill.k, pill.v)} aria-label={t("Bỏ bộ lọc", "Remove filter")}>
+                <button onClick={() => clearFilter(pill.k)} aria-label={t("Bỏ bộ lọc", "Remove filter")}>
                   <X size={10} strokeWidth={3} />
                 </button>
               </span>
@@ -881,6 +906,15 @@ export function FeedClient({
           </div>
         ) : (
           <>
+            {leadArticle ? (
+              <LeadArticle
+                article={leadArticle}
+                sources={initialData.sources}
+                categories={initialData.categories}
+                now={initialNow}
+                read={isRead(leadArticle.id)}
+              />
+            ) : null}
             {view === "list" ? (
               <FeaturedSection
                 articles={featuredArticles}
@@ -968,7 +1002,6 @@ export function FeedClient({
             <LeftFilters
               filters={filters}
               setFilters={setFilters}
-              sources={initialData.sources}
               categories={initialData.categories}
               articles={articles}
             />
