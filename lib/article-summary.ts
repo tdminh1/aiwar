@@ -2,6 +2,7 @@ import "server-only";
 
 import { load } from "cheerio";
 
+import { isFeedOnly } from "@/lib/article-sources";
 import { readTextList } from "@/lib/claude";
 import type { Locale } from "@/lib/i18n";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
@@ -108,11 +109,13 @@ export async function readThroughReader(url: string) {
 }
 
 async function readArticle(article: SummaryArticle): Promise<{ text: string; basis: ArticleSummary["basis"] }> {
-  const page = await readPage(article.url);
-  if (page.length >= MIN_ARTICLE_CHARS) return { text: page, basis: "full" };
+  if (!isFeedOnly(article.source_domain)) {
+    const page = await readPage(article.url);
+    if (page.length >= MIN_ARTICLE_CHARS) return { text: page, basis: "full" };
 
-  const reader = await readThroughReader(article.url);
-  if (reader.length >= MIN_ARTICLE_CHARS) return { text: reader, basis: "full" };
+    const reader = await readThroughReader(article.url);
+    if (reader.length >= MIN_ARTICLE_CHARS) return { text: reader, basis: "full" };
+  }
 
   if (article.excerpt?.trim()) return { text: article.excerpt.trim(), basis: "excerpt" };
   throw new NotEnoughContentError(`No readable text for ${article.url}`);
@@ -176,8 +179,9 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
 const isIncomplete = (summary: Pick<ArticleSummary, "basis" | "key_points">) =>
   summary.basis === "full" && !summary.key_points.length;
 
-function needsRetry(summary: ArticleSummary) {
+function needsRetry(summary: ArticleSummary, domain: string | null | undefined) {
   if (isIncomplete(summary)) return true;
+  if (isFeedOnly(domain)) return false;
   return summary.basis === "excerpt" && Date.now() - new Date(summary.generated_at).getTime() > EXCERPT_RETRY_MS;
 }
 
@@ -189,13 +193,13 @@ export async function getSavedArticleSummary(articleId: string, locale: Locale):
 
   const { data, error } = await createSupabaseServerClient()
     .from("article_summaries")
-    .select(SUMMARY_COLUMNS)
+    .select(`${SUMMARY_COLUMNS}, articles(source_domain)`)
     .eq("article_id", articleId)
     .maybeSingle();
 
   if (error || !data) return null;
-  const summary = data as ArticleSummary;
-  if (needsRetry(summary)) return null;
+  const { articles: article, ...summary } = data as unknown as ArticleSummary & { articles: Pick<Article, "source_domain"> | null };
+  if (needsRetry(summary, article?.source_domain)) return null;
   if (locale === "vi") return summary;
 
   const source = { id: articleId, generated_at: summary.generated_at };
@@ -224,9 +228,9 @@ export async function getOrCreateArticleSummary(articleId: string): Promise<Arti
   if (!article.data) return null;
 
   const existing = saved.data as ArticleSummary | null;
-  if (existing && !needsRetry(existing)) return existing;
-
   const row = article.data as SummaryArticle;
+  if (existing && !needsRetry(existing, row.source_domain)) return existing;
+
   const { text, basis } = await readArticle(row);
   const { summary, key_points, model } = await summarize(row, text, basis);
   const result: ArticleSummary = { summary, key_points, basis, generated_at: new Date().toISOString() };

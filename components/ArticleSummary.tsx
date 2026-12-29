@@ -34,8 +34,8 @@ export function ArticleSummary({ articleId, initial }: { articleId: string; init
           <p className="digest-disclaimer">
             {summary.basis === "excerpt"
               ? t(
-                  "AI tóm tắt từ phần giới thiệu ngắn vì chưa đọc được toàn bài. Hãy đối chiếu với bài gốc.",
-                  "Summarized by AI from the short introduction, because the full article could not be read. Check the original.",
+                  "AI tóm tắt từ phần giới thiệu ngắn, không phải toàn bài. Hãy đọc bài gốc để biết đầy đủ.",
+                  "Summarized by AI from the short introduction, not the full article. Read the original for the whole story.",
                 )
               : t(
                   "AI tóm tắt từ bài gốc. Hãy đối chiếu với bài gốc khi cần độ chính xác.",

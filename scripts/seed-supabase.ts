@@ -63,6 +63,16 @@ const sources = [
     is_active: true,
     last_crawled_at: null,
   },
+  {
+    id: "techcrunch",
+    name: "TechCrunch",
+    domain: "techcrunch.com",
+    color: "green",
+    logo_path: "/assets/techcrunch-logo.svg",
+    feed_url: "https://techcrunch.com/tag/openai/feed/",
+    is_active: true,
+    last_crawled_at: null,
+  },
 ];
 
 const articles = [

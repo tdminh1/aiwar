@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { load } from "cheerio";
 
+import { isFeedOnly } from "@/lib/article-sources";
+
 type Source = {
   id: string;
   name: string;
@@ -82,6 +84,14 @@ const SOURCE_CONFIG: Record<string, SourceConfig> = {
     pageUrls: [
       "https://www.anthropic.com/research",
       "https://www.anthropic.com/news",
+      "https://www.anthropic.com/engineering",
+      "https://www.anthropic.com/science",
+      "https://www.anthropic.com/institute",
+      "https://www.anthropic.com/research/team/alignment",
+      "https://www.anthropic.com/research/team/interpretability",
+      "https://www.anthropic.com/research/team/economics",
+      "https://www.anthropic.com/research/team/frontier-red-team",
+      "https://www.anthropic.com/research/team/societal-impacts",
     ],
     hero: "aurora",
   },
@@ -99,6 +109,13 @@ const SOURCE_CONFIG: Record<string, SourceConfig> = {
     pageUrls: ["https://aiweekly.co/issues"],
     rssUrl: "https://aiweekly.co/feed",
     titlePrefix: /^AI Weekly Issue #\d+:\s*/i,
+    hero: "grid",
+  },
+  // News about OpenAI: only the title, teaser, and link that the feed offers.
+  // See lib/article-sources.ts for what is left out.
+  techcrunch: {
+    pageUrls: ["https://techcrunch.com/tag/openai/"],
+    rssUrl: "https://techcrunch.com/tag/openai/feed/",
     hero: "grid",
   },
 };
@@ -120,12 +137,14 @@ function arrayify<T>(value: T | T[] | undefined): T[] {
 }
 
 function stripHtml(value = "") {
-  return value
+  const text = value
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  // Feeds may write characters as codes, such as "OpenAI&#8217;s".
+  return text.includes("&") ? load(text.replace(/</g, "&lt;")).text() : text;
 }
 
 function absoluteUrl(value: string, baseUrl: string) {
@@ -212,6 +231,7 @@ async function fetchArticleThumbnail(url: string) {
   if (hostname === "openai.com") return fetchReaderThumbnail(url);
   // Every issue shares the same logo as its preview image.
   if (hostname === "aiweekly.co") return null;
+  if (isFeedOnly(hostname)) return null;
 
   try {
     const html = await fetchText(url);
@@ -392,7 +412,8 @@ export function parseAnthropicListing(html: string, pageUrl: string) {
     if (!href || !title) return;
 
     const target = new URL(href, pageUrl);
-    if (target.hostname !== new URL(pageUrl).hostname) return;
+    // Some posts are on a subdomain, such as institute.anthropic.com.
+    if (!`.${target.hostname}`.endsWith(`.${new URL(pageUrl).hostname.replace(/^www\./, "")}`)) return;
     target.hash = "";
     target.search = "";
     const url = target.toString();
@@ -424,8 +445,19 @@ async function crawlAnthropic(source: Source, config: SourceConfig, cutoff: Date
   const rows = new Map<string, ArticleRow>();
   const unreadablePages: string[] = [];
 
-  for (const pageUrl of config.pageUrls) {
-    const cards = parseAnthropicListing(await fetchText(pageUrl), pageUrl);
+  // One page that cannot be read must not cost us the posts on the others.
+  const pages = await Promise.all(
+    config.pageUrls.map(async (pageUrl) => {
+      try {
+        return { pageUrl, cards: parseAnthropicListing(await fetchText(pageUrl), pageUrl) };
+      } catch (error) {
+        console.error(`Could not read ${pageUrl}:`, error);
+        return { pageUrl, cards: [] };
+      }
+    }),
+  );
+
+  for (const { pageUrl, cards } of pages) {
     if (!cards.length) unreadablePages.push(pageUrl);
 
     for (const card of cards) {
@@ -520,7 +552,7 @@ async function crawlSource(
   // the run (after saving what the other pages gave) instead of reporting a
   // success with 0 articles.
   if (unreadablePages.length > 0) {
-    throw new Error(`No dated articles found on ${unreadablePages.join(", ")}; the page markup may have changed.`);
+    throw new Error(`No dated articles found on ${unreadablePages.join(", ")}; a page may be down or its markup may have changed.`);
   }
 
   await supabase.from("sources").update({ last_crawled_at: new Date().toISOString() }).eq("id", source.id);
