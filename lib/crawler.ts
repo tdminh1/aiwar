@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { load } from "cheerio";
 
-import { isFeedOnly } from "@/lib/article-sources";
 
 type Source = {
   id: string;
@@ -111,8 +110,8 @@ const SOURCE_CONFIG: Record<string, SourceConfig> = {
     titlePrefix: /^AI Weekly Issue #\d+:\s*/i,
     hero: "grid",
   },
-  // News about OpenAI: only the title, teaser, and link that the feed offers.
-  // See lib/article-sources.ts for what is left out.
+  // News about OpenAI, summarized with TechCrunch's permission, credited and
+  // linked back. Also left out of the weekly digest.
   techcrunch: {
     pageUrls: ["https://techcrunch.com/tag/openai/"],
     rssUrl: "https://techcrunch.com/tag/openai/feed/",
@@ -231,7 +230,8 @@ async function fetchArticleThumbnail(url: string) {
   if (hostname === "openai.com") return fetchReaderThumbnail(url);
   // Every issue shares the same logo as its preview image.
   if (hostname === "aiweekly.co") return null;
-  if (isFeedOnly(hostname)) return null;
+  // We may summarize TechCrunch's articles, but did not ask to use its images.
+  if (hostname === "techcrunch.com") return null;
 
   try {
     const html = await fetchText(url);

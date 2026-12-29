@@ -2,7 +2,6 @@ import "server-only";
 
 import { load } from "cheerio";
 
-import { isFeedOnly } from "@/lib/article-sources";
 import { readTextList } from "@/lib/claude";
 import type { Locale } from "@/lib/i18n";
 import { createSupabaseServerClient, hasSupabaseServerEnv } from "@/lib/supabase/server";
@@ -73,7 +72,8 @@ export function extractArticleText(html: string) {
     return blocks.join("\n");
   };
 
-  const candidates = [read("article"), read("main")];
+  // WordPress sites such as TechCrunch list other stories next to the article's own text.
+  const candidates = [read(".entry-content"), read("article"), read("main")];
   const text = candidates.find((candidate) => candidate.length >= MIN_ARTICLE_CHARS) ?? read("body");
   return text.slice(0, MAX_ARTICLE_CHARS);
 }
@@ -109,13 +109,11 @@ export async function readThroughReader(url: string) {
 }
 
 async function readArticle(article: SummaryArticle): Promise<{ text: string; basis: ArticleSummary["basis"] }> {
-  if (!isFeedOnly(article.source_domain)) {
-    const page = await readPage(article.url);
-    if (page.length >= MIN_ARTICLE_CHARS) return { text: page, basis: "full" };
+  const page = await readPage(article.url);
+  if (page.length >= MIN_ARTICLE_CHARS) return { text: page, basis: "full" };
 
-    const reader = await readThroughReader(article.url);
-    if (reader.length >= MIN_ARTICLE_CHARS) return { text: reader, basis: "full" };
-  }
+  const reader = await readThroughReader(article.url);
+  if (reader.length >= MIN_ARTICLE_CHARS) return { text: reader, basis: "full" };
 
   if (article.excerpt?.trim()) return { text: article.excerpt.trim(), basis: "excerpt" };
   throw new NotEnoughContentError(`No readable text for ${article.url}`);
@@ -179,9 +177,8 @@ async function summarize(article: SummaryArticle, text: string, basis: ArticleSu
 const isIncomplete = (summary: Pick<ArticleSummary, "basis" | "key_points">) =>
   summary.basis === "full" && !summary.key_points.length;
 
-function needsRetry(summary: ArticleSummary, domain: string | null | undefined) {
+function needsRetry(summary: ArticleSummary) {
   if (isIncomplete(summary)) return true;
-  if (isFeedOnly(domain)) return false;
   return summary.basis === "excerpt" && Date.now() - new Date(summary.generated_at).getTime() > EXCERPT_RETRY_MS;
 }
 
@@ -193,13 +190,13 @@ export async function getSavedArticleSummary(articleId: string, locale: Locale):
 
   const { data, error } = await createSupabaseServerClient()
     .from("article_summaries")
-    .select(`${SUMMARY_COLUMNS}, articles(source_domain)`)
+    .select(SUMMARY_COLUMNS)
     .eq("article_id", articleId)
     .maybeSingle();
 
   if (error || !data) return null;
-  const { articles: article, ...summary } = data as unknown as ArticleSummary & { articles: Pick<Article, "source_domain"> | null };
-  if (needsRetry(summary, article?.source_domain)) return null;
+  const summary = data as ArticleSummary;
+  if (needsRetry(summary)) return null;
   if (locale === "vi") return summary;
 
   const source = { id: articleId, generated_at: summary.generated_at };
@@ -228,9 +225,9 @@ export async function getOrCreateArticleSummary(articleId: string): Promise<Arti
   if (!article.data) return null;
 
   const existing = saved.data as ArticleSummary | null;
-  const row = article.data as SummaryArticle;
-  if (existing && !needsRetry(existing, row.source_domain)) return existing;
+  if (existing && !needsRetry(existing)) return existing;
 
+  const row = article.data as SummaryArticle;
   const { text, basis } = await readArticle(row);
   const { summary, key_points, model } = await summarize(row, text, basis);
   const result: ArticleSummary = { summary, key_points, basis, generated_at: new Date().toISOString() };
